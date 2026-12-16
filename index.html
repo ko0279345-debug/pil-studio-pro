@@ -2412,26 +2412,35 @@
         return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    function getTextNaturalSize(l) {
+    // Ink-accurate metrics: the layer box is the actual glyph ink box
+    // (+ stroke padding), so the Python output can reproduce the exact
+    // same box size/position regardless of which font it finds.
+    function getTextMetrics(l) {
         ctx.save();
         ctx.font = getCanvasFontString(l.font, l.size);
-        ctx.textBaseline = 'top';
-        const w = Math.max(24, ctx.measureText(l.text || ' ').width);
-        const h = Math.max(16, l.size);
+        ctx.textBaseline = 'alphabetic';
+        const m = ctx.measureText(l.text || ' ');
         ctx.restore();
-        return { w, h };
+        const sw = Math.max(0, l.strokeWidth || 0);
+        const left = (m.actualBoundingBoxLeft !== undefined) ? m.actualBoundingBoxLeft : 0;
+        const right = (m.actualBoundingBoxRight !== undefined) ? m.actualBoundingBoxRight : m.width;
+        const ascent = (m.actualBoundingBoxAscent !== undefined) ? m.actualBoundingBoxAscent : l.size * 0.8;
+        const descent = (m.actualBoundingBoxDescent !== undefined) ? m.actualBoundingBoxDescent : l.size * 0.2;
+        const inkW = Math.max(4, left + right);
+        const inkH = Math.max(4, ascent + descent);
+        return { left, ascent, inkW, inkH, w: inkW + sw * 2, h: inkH + sw * 2, sw };
+    }
+
+    function getTextNaturalSize(l) {
+        const m = getTextMetrics(l);
+        return { w: m.w, h: m.h };
     }
 
     function getLayerBox(l) {
         if (isBarcodeLayer(l)) return { x: l.x, y: l.y, w: Math.max(40, l.w || 320), h: Math.max(24, l.h || 110) };
         if (l.w && l.h) return { x: l.x, y: l.y, w: Math.max(10, l.w), h: Math.max(8, l.h) };
-        ctx.save();
-        ctx.font = getCanvasFontString(l.font, l.size);
-        ctx.textBaseline = 'top';
-        const w = Math.max(24, ctx.measureText(l.text || ' ').width);
-        const h = Math.max(16, l.size);
-        ctx.restore();
-        return { x: l.x, y: l.y, w, h };
+        const m = getTextMetrics(l);
+        return { x: l.x, y: l.y, w: m.w, h: m.h };
     }
 
     function renderCanvas(refitView = false, exportMode = false) {
@@ -2481,15 +2490,12 @@
             if (isBarcodeLayer(l)) {
                 drawBarcode(ctx, l);
             } else {
+                const tm = getTextMetrics(l);
                 ctx.font = getCanvasFontString(l.font, l.size);
-                ctx.textBaseline = 'top';
-                let tx = l.x, ty = l.y;
-                if (l.w && l.h) {  // stretch/squeeze text into the chosen width x height box
-                    const nat = getTextNaturalSize(l);
-                    ctx.translate(l.x, l.y);
-                    ctx.scale(l.w / nat.w, l.h / nat.h);
-                    tx = 0; ty = 0;
-                }
+                ctx.textBaseline = 'alphabetic';
+                ctx.translate(l.x, l.y);
+                if (l.w && l.h) ctx.scale(l.w / tm.w, l.h / tm.h);
+                const tx = tm.sw + tm.left, ty = tm.sw + tm.ascent;
                 if (l.strokeWidth > 0) {
                     ctx.lineWidth = l.strokeWidth * 2;
                     ctx.strokeStyle = rgbaToCss(l.strokeColor);
@@ -2697,6 +2703,46 @@
     canvasStage.addEventListener('pointerup', onPointerEnd);
     canvasStage.addEventListener('pointercancel', onPointerEnd);
 
+
+    // Font loader embedded in generated Python: canvas uses Inter/Noto Sans
+    // Myanmar semibold, but arial.ttf often does not exist on phones and has
+    // no Myanmar glyphs — so search script folder, then system Myanmar/bold
+    // fonts on Android/Windows/Linux, before falling back.
+    function textPythonHelper() {
+        return [
+'# ---- Font loader: finds a usable font on phone / PC ----',
+'def _load_font(name, size, text=""):',
+'    _dirs = [BASE_DIR, Path.cwd()]',
+'    _candidates = [d / name for d in _dirs] + [Path(name)]',
+'    if any("\\u1000" <= ch <= "\\u109f" for ch in str(text)):  # Myanmar text',
+'        _candidates += [Path(p) for p in (',
+'            "/system/fonts/NotoSansMyanmar-Bold.otf", "/system/fonts/NotoSansMyanmar-Regular.otf",',
+'            "/system/fonts/NotoSansMyanmar-Bold.ttf", "/system/fonts/NotoSansMyanmar-Regular.ttf",',
+'            "C:/Windows/Fonts/mmrtextb.ttf", "C:/Windows/Fonts/mmrtext.ttf",',
+'            "/usr/share/fonts/truetype/noto/NotoSansMyanmar-Bold.ttf",',
+'            "/usr/share/fonts/truetype/noto/NotoSansMyanmar-Regular.ttf")]',
+'    _candidates += [Path(p) for p in (',
+'        "/system/fonts/Roboto-Bold.ttf", "/system/fonts/Roboto-Medium.ttf", "/system/fonts/Roboto-Regular.ttf",',
+'        "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/arial.ttf",',
+'        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",',
+'        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]',
+'    for _path in _candidates:',
+'        try:',
+'            if _path.is_file():',
+'                try:  # RAQM = correct Myanmar text shaping',
+'                    return ImageFont.truetype(str(_path), size, layout_engine=ImageFont.Layout.RAQM)',
+'                except Exception:',
+'                    return ImageFont.truetype(str(_path), size)',
+'        except Exception:',
+'            pass',
+'    try:',
+'        return ImageFont.load_default(size=size)',
+'    except Exception:',
+'        return ImageFont.load_default()',
+''
+        ].join("\n");
+    }
+
     // Python PIL Code Generator (reproduces visual crop history)
     function generatePythonCode() {
         const bright = document.getElementById('brightness').value;
@@ -2704,7 +2750,7 @@
         const sat = document.getElementById('saturation').value;
         const blur = document.getElementById('blur').value;
         const gray = document.getElementById('grayscale').checked;
-        const needsAlpha = layers.some(l => isBarcodeLayer(l) || layerRotation(l) || (l.w && l.h) || (l.color && l.color.a < 255) || (l.strokeWidth > 0 && l.strokeColor && l.strokeColor.a < 255));
+        const needsAlpha = layers.length > 0;  // always composite layers on an overlay so colors/alpha match the canvas exactly
         let code = `from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter\nfrom pathlib import Path\n\n`;
         const safeFileName = pythonSourceFileName.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
         // Resolve the photo next to this .py file first (VS Code often runs
@@ -2734,6 +2780,7 @@
         emitPhotoOps({rotation, brightness:bright, contrast, saturation:sat, blur, grayscale:gray}, false);
 
         if (layers.some(isBarcodeLayer)) code += "\n" + barcodePythonHelper();
+        if (layers.some(l => !isBarcodeLayer(l))) code += "\n" + textPythonHelper();
         if (layers.length > 0) {
             if (needsAlpha) {
                 code += `\nimg = img.convert("RGBA")\noverlay = Image.new("RGBA", img.size, (0, 0, 0, 0))\ndraw = ImageDraw.Draw(overlay)\n\n`;
@@ -2750,7 +2797,7 @@
                         code += `tmp_${i + 1} = Image.new("RGBA", (${bw}, ${bh}), (0, 0, 0, 0))\n`;
                         code += `draw_barcode(ImageDraw.Draw(tmp_${i + 1}), "${bSafe}", "${l.barcodeType || 'code128'}", 0, 0, ${bw}, ${bh}, show_text=${l.showText === false ? 'False' : 'True'}, bar_color=${barTuple}, bg_color=${bgTuple})\n`;
                         code += `rotated_${i + 1} = tmp_${i + 1}.rotate(${-layerRotation(l)}, expand=True, resample=Image.BICUBIC)\n`;
-                        code += `overlay.paste(rotated_${i + 1}, (${bcx} - rotated_${i + 1}.width // 2, ${bcy} - rotated_${i + 1}.height // 2), rotated_${i + 1})\n\n`;
+                        code += `overlay.alpha_composite(rotated_${i + 1}, (${bcx} - rotated_${i + 1}.width // 2, ${bcy} - rotated_${i + 1}.height // 2))\n\n`;
                     } else {
                         code += `# Barcode layer ${i + 1}: ${l.barcodeType || 'code128'}\n`;
                         code += `draw_barcode(draw, "${bSafe}", "${l.barcodeType || 'code128'}", ${Math.round(l.x)}, ${Math.round(l.y)}, ${bw}, ${bh}, show_text=${l.showText === false ? 'False' : 'True'}, bar_color=${barTuple}, bg_color=${bgTuple})\n\n`;
@@ -2758,36 +2805,27 @@
                     return;
                 }
                 const safe = l.text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-                const fillTuple = needsAlpha ? `(${l.color.r}, ${l.color.g}, ${l.color.b}, ${l.color.a})` : `(${l.color.r}, ${l.color.g}, ${l.color.b})`;
-                const sTuple = needsAlpha ? `(${l.strokeColor.r}, ${l.strokeColor.g}, ${l.strokeColor.b}, ${l.strokeColor.a})` : `(${l.strokeColor.r}, ${l.strokeColor.g}, ${l.strokeColor.b})`;
-                code += `font_${i + 1} = ImageFont.truetype("${l.font}", ${l.size})\n`;
+                const fillTuple = `(${l.color.r}, ${l.color.g}, ${l.color.b}, ${l.color.a})`;
+                const sTuple = `(${l.strokeColor.r}, ${l.strokeColor.g}, ${l.strokeColor.b}, ${l.strokeColor.a})`;
+                const tbox = getLayerBox(l);
+                const tw = Math.max(1, Math.round(tbox.w)), th = Math.max(1, Math.round(tbox.h));
+                const renderScale = 2;  // supersample, then LANCZOS down to the exact box
+                const renderSize = Math.max(8, Math.round(l.size * renderScale));
+                const renderStroke = Math.round((l.strokeWidth || 0) * renderScale);
+                code += `# Text layer ${i + 1}: box ${tw}x${th}, font size ${l.size}, stroke ${l.strokeWidth || 0}${layerRotation(l) ? `, rotate ${layerRotation(l)} degrees` : ''}\n`;
+                code += `text_${i + 1} = "${safe}"\n`;
+                code += `font_${i + 1} = _load_font("${l.font}", ${renderSize}, text_${i + 1})\n`;
+                code += `bbox_${i + 1} = draw.textbbox((0, 0), text_${i + 1}, font=font_${i + 1}${renderStroke > 0 ? `, stroke_width=${renderStroke}` : ''})\n`;
+                code += `tmp_${i + 1} = Image.new("RGBA", (max(1, bbox_${i + 1}[2] - bbox_${i + 1}[0]), max(1, bbox_${i + 1}[3] - bbox_${i + 1}[1])), (0, 0, 0, 0))\n`;
+                code += `ImageDraw.Draw(tmp_${i + 1}).text((-bbox_${i + 1}[0], -bbox_${i + 1}[1]), text_${i + 1}, fill=${fillTuple}, font=font_${i + 1}${renderStroke > 0 ? `, stroke_width=${renderStroke}, stroke_fill=${sTuple}` : ''})\n`;
+                code += `resized_${i + 1} = tmp_${i + 1}.resize((${tw}, ${th}), Image.LANCZOS)\n`;
                 if (layerRotation(l)) {
-                    const tbox = getLayerBox(l);
                     const tcx = Math.round(l.x + tbox.w / 2), tcy = Math.round(l.y + tbox.h / 2);
-                    code += `# Text layer ${i + 1}: rotate ${layerRotation(l)} degrees${l.w && l.h ? `, scaled to ${Math.round(l.w)}x${Math.round(l.h)}` : ''}\n`;
-                    code += `text_${i + 1} = "${safe}"\n`;
-                    code += `bbox_${i + 1} = draw.textbbox((0, 0), text_${i + 1}, font=font_${i + 1}${l.strokeWidth > 0 ? `, stroke_width=${l.strokeWidth}` : ''})\n`;
-                    code += `tmp_${i + 1} = Image.new("RGBA", (max(1, bbox_${i + 1}[2] - bbox_${i + 1}[0]), max(1, bbox_${i + 1}[3] - bbox_${i + 1}[1])), (0, 0, 0, 0))\n`;
-                    code += `ImageDraw.Draw(tmp_${i + 1}).text((-bbox_${i + 1}[0], -bbox_${i + 1}[1]), text_${i + 1}, fill=${fillTuple}, font=font_${i + 1}${l.strokeWidth > 0 ? `, stroke_width=${l.strokeWidth}, stroke_fill=${sTuple}` : ''})\n`;
-                    let srcVar = `tmp_${i + 1}`;
-                    if (l.w && l.h) {
-                        code += `resized_${i + 1} = tmp_${i + 1}.resize((${Math.round(l.w)}, ${Math.round(l.h)}))\n`;
-                        srcVar = `resized_${i + 1}`;
-                    }
-                    code += `rotated_${i + 1} = ${srcVar}.rotate(${-layerRotation(l)}, expand=True, resample=Image.BICUBIC)\n`;
-                    code += `overlay.paste(rotated_${i + 1}, (${tcx} - rotated_${i + 1}.width // 2, ${tcy} - rotated_${i + 1}.height // 2), rotated_${i + 1})\n\n`;
-                } else if (l.w && l.h) {
-                    const tw = Math.round(l.w), th = Math.round(l.h);
-                    code += `# Text layer ${i + 1}: scaled to ${tw}x${th}\n`;
-                    code += `text_${i + 1} = "${safe}"\n`;
-                    code += `bbox_${i + 1} = draw.textbbox((0, 0), text_${i + 1}, font=font_${i + 1}${l.strokeWidth > 0 ? `, stroke_width=${l.strokeWidth}` : ''})\n`;
-                    code += `tmp_${i + 1} = Image.new("RGBA", (max(1, bbox_${i + 1}[2] - bbox_${i + 1}[0]), max(1, bbox_${i + 1}[3] - bbox_${i + 1}[1])), (0, 0, 0, 0))\n`;
-                    code += `ImageDraw.Draw(tmp_${i + 1}).text((-bbox_${i + 1}[0], -bbox_${i + 1}[1]), text_${i + 1}, fill=${fillTuple}, font=font_${i + 1}${l.strokeWidth > 0 ? `, stroke_width=${l.strokeWidth}, stroke_fill=${sTuple}` : ''})\n`;
-                    code += `resized_${i + 1} = tmp_${i + 1}.resize((${tw}, ${th}))\n`;
-                    code += `overlay.paste(resized_${i + 1}, (${Math.round(l.x)}, ${Math.round(l.y)}), resized_${i + 1})\n\n`;
-                } else if (l.strokeWidth > 0) {
-                    code += `draw.text((${l.x}, ${l.y}), "${safe}", fill=${fillTuple}, font=font_${i + 1}, stroke_width=${l.strokeWidth}, stroke_fill=${sTuple})\n\n`;
-                } else code += `draw.text((${l.x}, ${l.y}), "${safe}", fill=${fillTuple}, font=font_${i + 1})\n\n`;
+                    code += `rotated_${i + 1} = resized_${i + 1}.rotate(${-layerRotation(l)}, expand=True, resample=Image.BICUBIC)\n`;
+                    code += `overlay.alpha_composite(rotated_${i + 1}, (${tcx} - rotated_${i + 1}.width // 2, ${tcy} - rotated_${i + 1}.height // 2))\n\n`;
+                } else {
+                    code += `overlay.alpha_composite(resized_${i + 1}, (${Math.round(l.x)}, ${Math.round(l.y)}))\n\n`;
+                }
             });
             if (needsAlpha) code += `img = Image.alpha_composite(img, overlay).convert("RGB")\n`;
         }
@@ -2920,13 +2958,17 @@
             document.getElementById('blur').value = Math.max(0,Math.min(15,Number(blur)));
             document.getElementById('grayscale').checked = /img\.convert\(["']L["']\)/.test(code);
             const found = [];
+            const textMeta = {};
+            const metaRe = /# Text layer (\d+): box \d+x\d+, font size (\d+), stroke (\d+)/g;
+            let metaMatch;
+            while ((metaMatch = metaRe.exec(code)) !== null) textMeta[metaMatch[1]] = { size: Number(metaMatch[2]), stroke: Number(metaMatch[3]) };
             const tuple = v => v.split(',').map(n=>Number(n.trim()));
             const rgba = a => ({r:a[0]||0,g:a[1]||0,b:a[2]||0,a:a.length>3?a[3]:255});
             const drawRe = /draw\.text\(\(([-\d.]+),\s*([-\d.]+)\),\s*(["'])(.*?)\3,\s*fill=\(([^)]+)\),\s*font=font_(\d+)(?:,\s*stroke_width=(\d+),\s*stroke_fill=\(([^)]+)\))?\)/g;
             let match;
             while ((match = drawRe.exec(code)) !== null) {
                 const f=tuple(match[5]), st=match[8]?tuple(match[8]):[0,0,0,255];
-                const fontLine = code.match(new RegExp(`font_${match[6]}\\s*=\\s*ImageFont\\.truetype\\(["'](.*?)["'],\\s*(\\d+)\\)`));
+                const fontLine = code.match(new RegExp(`font_${match[6]}\\s*=\\s*(?:ImageFont\\.truetype|_load_font)\\(["'](.*?)["'],\\s*(\\d+)\\)`));
                 found.push({ at: match.index, layer: { type:'text', x:Number(match[1]), y:Number(match[2]), text:match[4].replace(/\\(["'\\])/g,'$1'),
                     size:fontLine?Number(fontLine[2]):56, font:fontLine?fontLine[1]:'arial.ttf',
                     color:rgba(f), strokeWidth:Number(match[7])||0, strokeColor:rgba(st), locked:false } });
@@ -2944,42 +2986,44 @@
                     strokeWidth:0, strokeColor: match[11] ? rgba(tuple(match[11])) : {r:255,g:255,b:255,a:0},
                     font:'arial.ttf', locked:false } });
             }
-            const scaledRe = /text_(\d+) = (["'])(.*?)\2[\s\S]*?ImageDraw\.Draw\(tmp_\1\)\.text\(\(-bbox_\1\[0\], -bbox_\1\[1\]\), text_\1, fill=\(([^)]+)\), font=font_\1(?:, stroke_width=(\d+), stroke_fill=\(([^)]+)\))?\)[\s\S]*?overlay\.paste\(resized_\1, \(([-\d.]+), ([-\d.]+)\), resized_\1\)/g;
+            const scaledRe = /text_(\d+) = (["'])(.*?)\2[\s\S]*?ImageDraw\.Draw\(tmp_\1\)\.text\(\(-bbox_\1\[0\], -bbox_\1\[1\]\), text_\1, fill=\(([^)]+)\), font=font_\1(?:, stroke_width=(\d+), stroke_fill=\(([^)]+)\))?\)[\s\S]*?(?:overlay\.alpha_composite\(resized_\1, \(([-\d.]+), ([-\d.]+)\)|overlay\.paste\(resized_\1, \(([-\d.]+), ([-\d.]+)\), resized_\1\))/g;
             const sizeByTmp = {};
-            const resizeRe = /resized_(\d+) = tmp_\1\.resize\(\((\d+),\s*(\d+)\)\)/g;
+            const resizeRe = /resized_(\d+) = tmp_\1\.resize\(\((\d+),\s*(\d+)\)(?:, Image\.LANCZOS)?\)/g;
             while ((match = resizeRe.exec(code)) !== null) sizeByTmp[match[1]] = { w: Number(match[2]), h: Number(match[3]) };
             while ((match = scaledRe.exec(code)) !== null) {
                 const f = tuple(match[4]), st = match[6] ? tuple(match[6]) : [0,0,0,255];
-                const fontLine = code.match(new RegExp(`font_${match[1]}\\s*=\\s*ImageFont\\.truetype\\(["'](.*?)["'],\\s*(\\d+)\\)`));
+                const fontLine = code.match(new RegExp(`font_${match[1]}\\s*=\\s*(?:ImageFont\\.truetype|_load_font)\\(["'](.*?)["'],\\s*(\\d+)\\)`));
                 const sz = sizeByTmp[match[1]] || {};
-                found.push({ at: match.index, layer: { type:'text', x:Number(match[7]), y:Number(match[8]),
+                const meta = textMeta[match[1]] || {};
+                found.push({ at: match.index, layer: { type:'text', x:Number(match[7] ?? match[9]), y:Number(match[8] ?? match[10]),
                     text:match[3].replace(/\\(["'\\])/g,'$1'), w:sz.w, h:sz.h,
-                    size:fontLine?Number(fontLine[2]):56, font:fontLine?fontLine[1]:'arial.ttf',
-                    color:rgba(f), strokeWidth:Number(match[5])||0, strokeColor:rgba(st), locked:false } });
+                    size:meta.size || (fontLine?Number(fontLine[2]):56), font:fontLine?fontLine[1]:'arial.ttf',
+                    color:rgba(f), strokeWidth:(meta.stroke !== undefined ? meta.stroke : (Number(match[5])||0)), strokeColor:rgba(st), locked:false } });
             }
-            const rotBcRe = /tmp_(\d+) = Image\.new\("RGBA", \((\d+), (\d+)\), \(0, 0, 0, 0\)\)\s*draw_barcode\(ImageDraw\.Draw\(tmp_\1\), (["'])(.*?)\4, (["'])(code128|ean13|upca|ean8)\6, 0, 0, \2, \3(?:, show_text=(True|False))?(?:, bar_color=\(([^)]+)\))?(?:, bg_color=\(([^)]+)\))?\)\s*rotated_\1 = tmp_\1\.rotate\(([-\d.]+), expand=True[^)]*\)\s*overlay\.paste\(rotated_\1, \(([-\d.]+) - rotated_\1\.width \/\/ 2, ([-\d.]+) - rotated_\1\.height \/\/ 2\), rotated_\1\)/g;
+            const rotBcRe = /tmp_(\d+) = Image\.new\("RGBA", \((\d+), (\d+)\), \(0, 0, 0, 0\)\)\s*draw_barcode\(ImageDraw\.Draw\(tmp_\1\), (["'])(.*?)\4, (["'])(code128|ean13|upca|ean8)\6, 0, 0, \2, \3(?:, show_text=(True|False))?(?:, bar_color=\(([^)]+)\))?(?:, bg_color=\(([^)]+)\))?\)\s*rotated_\1 = tmp_\1\.rotate\(([-\d.]+), expand=True[^)]*\)\s*(?:overlay\.alpha_composite\(rotated_\1, \(([-\d.]+) - rotated_\1\.width \/\/ 2, ([-\d.]+) - rotated_\1\.height \/\/ 2\)|overlay\.paste\(rotated_\1, \(([-\d.]+) - rotated_\1\.width \/\/ 2, ([-\d.]+) - rotated_\1\.height \/\/ 2\), rotated_\1\))/g;
             while ((match = rotBcRe.exec(code)) !== null) {
                 const value = match[5].replace(/\\(["'\\])/g,'$1');
                 let label = value;
                 try { label = encodeBarcode(value, match[7]).value; } catch (_) {}
                 found.push({ at: match.index, layer: { type:'barcode', text:label, barcodeValue:value, barcodeType:match[7],
-                    x:0, y:0, _cx:Number(match[12]), _cy:Number(match[13]), w:Number(match[2]), h:Number(match[3]), size:Number(match[3]),
+                    x:0, y:0, _cx:Number(match[12] ?? match[14]), _cy:Number(match[13] ?? match[15]), w:Number(match[2]), h:Number(match[3]), size:Number(match[3]),
                     rotation: -Number(match[11]), showText: match[8] !== 'False',
                     color: match[9] ? rgba(tuple(match[9])) : {r:0,g:0,b:0,a:255},
                     showBg: match[10] ? (tuple(match[10]).length < 4 || tuple(match[10])[3] > 0) : false,
                     strokeWidth:0, strokeColor: match[10] ? rgba(tuple(match[10])) : {r:255,g:255,b:255,a:0},
                     font:'arial.ttf', locked:false } });
             }
-            const rotTextRe = /text_(\d+) = (["'])(.*?)\2[\s\S]*?ImageDraw\.Draw\(tmp_\1\)\.text\(\(-bbox_\1\[0\], -bbox_\1\[1\]\), text_\1, fill=\(([^)]+)\), font=font_\1(?:, stroke_width=(\d+), stroke_fill=\(([^)]+)\))?\)(?:\s*resized_\1 = tmp_\1\.resize\(\((\d+),\s*(\d+)\)\))?\s*rotated_\1 = (?:tmp|resized)_\1\.rotate\(([-\d.]+), expand=True[^)]*\)\s*overlay\.paste\(rotated_\1, \(([-\d.]+) - rotated_\1\.width \/\/ 2, ([-\d.]+) - rotated_\1\.height \/\/ 2\), rotated_\1\)/g;
+            const rotTextRe = /text_(\d+) = (["'])(.*?)\2[\s\S]*?ImageDraw\.Draw\(tmp_\1\)\.text\(\(-bbox_\1\[0\], -bbox_\1\[1\]\), text_\1, fill=\(([^)]+)\), font=font_\1(?:, stroke_width=(\d+), stroke_fill=\(([^)]+)\))?\)(?:\s*resized_\1 = tmp_\1\.resize\(\((\d+),\s*(\d+)\)(?:, Image\.LANCZOS)?\))?\s*rotated_\1 = (?:tmp|resized)_\1\.rotate\(([-\d.]+), expand=True[^)]*\)\s*(?:overlay\.alpha_composite\(rotated_\1, \(([-\d.]+) - rotated_\1\.width \/\/ 2, ([-\d.]+) - rotated_\1\.height \/\/ 2\)|overlay\.paste\(rotated_\1, \(([-\d.]+) - rotated_\1\.width \/\/ 2, ([-\d.]+) - rotated_\1\.height \/\/ 2\), rotated_\1\))/g;
             while ((match = rotTextRe.exec(code)) !== null) {
                 const f = tuple(match[4]), st = match[6] ? tuple(match[6]) : [0,0,0,255];
-                const fontLine = code.match(new RegExp(`font_${match[1]}\\s*=\\s*ImageFont\\.truetype\\(["'](.*?)["'],\\s*(\\d+)\\)`));
-                found.push({ at: match.index, layer: { type:'text', x:0, y:0, _cx:Number(match[10]), _cy:Number(match[11]),
+                const fontLine = code.match(new RegExp(`font_${match[1]}\\s*=\\s*(?:ImageFont\\.truetype|_load_font)\\(["'](.*?)["'],\\s*(\\d+)\\)`));
+                const meta = textMeta[match[1]] || {};
+                found.push({ at: match.index, layer: { type:'text', x:0, y:0, _cx:Number(match[10] ?? match[12]), _cy:Number(match[11] ?? match[13]),
                     text:match[3].replace(/\\(["'\\])/g,'$1'),
                     w: match[7] ? Number(match[7]) : undefined, h: match[8] ? Number(match[8]) : undefined,
                     rotation: -Number(match[9]),
-                    size:fontLine?Number(fontLine[2]):56, font:fontLine?fontLine[1]:'arial.ttf',
-                    color:rgba(f), strokeWidth:Number(match[5])||0, strokeColor:rgba(st), locked:false } });
+                    size:meta.size || (fontLine?Number(fontLine[2]):56), font:fontLine?fontLine[1]:'arial.ttf',
+                    color:rgba(f), strokeWidth:(meta.stroke !== undefined ? meta.stroke : (Number(match[5])||0)), strokeColor:rgba(st), locked:false } });
             }
             found.sort((a, b) => a.at - b.at);
             const parsed = found.map((f, i) => ({ id: i + 1, ...f.layer }));
