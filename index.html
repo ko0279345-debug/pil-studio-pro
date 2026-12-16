@@ -1,0 +1,3064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PIL Visual Studio Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Myanmar:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #07090f;
+            --bg-surface: rgba(15, 23, 42, 0.88);
+            --bg-elevated: #1e293b;
+            --border: rgba(148, 163, 184, 0.14);
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --success: #34d399;
+            --danger: #f87171;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', 'Noto Sans Myanmar', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.08), transparent 45%), var(--bg-base);
+            color: var(--text-main);
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Topbar */
+        .topbar {
+            height: 52px;
+            background: var(--bg-surface);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            z-index: 25;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .brand-tag {
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            color: #fff;
+            font-size: 10px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .top-actions { display: flex; gap: 6px; }
+
+        .btn-sm {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: 0.15s;
+        }
+
+        .btn-sm:hover { border-color: var(--accent); }
+        .btn-sm.active-pill {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .btn-sm.primary {
+            background: linear-gradient(135deg, #0284c7, #4f46e5);
+            border: none;
+            color: #fff;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+
+        /* Layer lock + duplicate controls */
+        .layer-item { cursor: pointer; }
+        .layer-item.locked { border-style: dashed; }
+        .layer-actions { display:flex; align-items:center; gap:4px; }
+        .layer-icon-btn { border:1px solid var(--border); background:#1e293b; color:#cbd5e1; border-radius:6px; padding:3px 6px; font-size:11px; cursor:pointer; }
+        .layer-icon-btn:hover { border-color:var(--accent); color:#fff; }
+        .layer-icon-btn.is-locked { color:#fbbf24; border-color:rgba(251,191,36,.45); }
+        .duplicate-panel { margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:10px; background:rgba(15,23,42,.75); }
+        .duplicate-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+        .duplicate-panel select,.duplicate-panel input { width:100%; background:#0f172a; color:var(--text-main); border:1px solid var(--border); border-radius:7px; padding:7px; font-size:12px; }
+        .duplicate-actions { display:flex; gap:6px; margin-top:8px; }
+        /* Barcode generator */
+        .barcode-panel { margin-top:10px; padding:10px; border:1px solid rgba(56,189,248,.35); border-radius:10px; background:rgba(8,47,73,.35); }
+        .barcode-panel select, .barcode-edit-panel select { width:100%; background:#0f172a; color:var(--text-main); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:13px; outline:none; }
+        .barcode-preview-wrap { background:#fff; border-radius:8px; padding:6px; margin:8px 0; text-align:center; }
+        #barcodePreview { width:100%; max-width:320px; height:auto; display:block; margin:0 auto; }
+        .barcode-msg { font-size:11px; line-height:1.5; margin-top:6px; color:var(--text-muted); overflow-wrap:anywhere; }
+        .barcode-msg.ok { color:var(--success); }
+        .barcode-msg.err { color:#fca5a5; }
+        .barcode-edit-panel { margin-top:10px; padding:10px; border:1px solid rgba(52,211,153,.35); border-radius:10px; background:rgba(6,78,59,.22); }
+        .barcode-check { display:flex; align-items:center; gap:6px; color:var(--text-main); font-size:12px; cursor:pointer; margin:0; }
+        /* Precision sliders (rotate / size / width / height) */
+        .precision-panel { margin-top:10px; padding:10px; border:1px solid rgba(168,85,247,.4); border-radius:10px; background:rgba(59,7,100,.22); }
+        .precision-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+        .prec-row { padding:8px 0; border-top:1px solid var(--border); }
+        .prec-row:first-of-type { border-top:none; }
+        .prec-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px; }
+        .prec-label { font-size:12px; font-weight:600; color:var(--text-main); }
+        .prec-value { display:flex; align-items:center; gap:4px; }
+        .prec-value input { width:76px; background:#0f172a; border:1px solid var(--border); color:var(--text-main); padding:5px 7px; border-radius:7px; font-size:12px; font-family:'JetBrains Mono',monospace; outline:none; }
+        .prec-unit { font-size:11px; color:var(--text-muted); font-family:'JetBrains Mono',monospace; }
+        .prec-slider-row { display:grid; grid-template-columns:30px 1fr 30px; gap:7px; align-items:center; }
+        .prec-step-btn { background:#0f172a; border:1px solid var(--border); color:var(--text-main); border-radius:7px; padding:5px 0; font-size:14px; font-weight:700; cursor:pointer; }
+        .prec-step-btn:active { background:var(--accent); color:#05070c; }
+        .prec-step-row { display:flex; align-items:center; gap:6px; margin-top:5px; font-size:11px; color:var(--text-muted); }
+        .prec-step-row input { width:64px; background:#0f172a; border:1px solid var(--border); color:#fcd34d; padding:4px 6px; border-radius:6px; font-size:11px; font-family:'JetBrains Mono',monospace; outline:none; }
+        .panel-toggle-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:9px; }
+        /* Mini IDE */
+        .ide-toolbar { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+        .ide-editor { display:grid; grid-template-columns:38px minmax(0,1fr); flex:1; min-height:180px; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#080d18; }
+        .ide-gutter { margin:0; padding:12px 7px; color:#64748b; background:#0c1423; text-align:right; font:12px/1.55 'JetBrains Mono',monospace; user-select:none; overflow:hidden; white-space:pre; }
+        .code-box { min-height:180px; height:100%; resize:none; border:0; border-radius:0; background:transparent; color:#dbeafe; padding:12px; outline:none; font:12px/1.55 'JetBrains Mono',monospace; tab-size:4; white-space:pre; overflow:auto; }
+        .ide-hint { color:var(--text-muted); font-size:10px; }
+        .ide-status-row { display:flex; justify-content:space-between; gap:8px; font-size:10px; color:var(--text-muted); }
+        .ide-status-row .ok { color:var(--success); }
+        @media (max-width:700px) { .ide-editor { min-height:150px; } .code-box { min-height:150px; font-size:11px; } }
+
+        /* Crop + photo workflow */
+        .photo-tool-note { color:var(--text-muted); font-size:10px; line-height:1.5; margin:2px 0 9px; }
+        .crop-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .crop-grid label { display:block; color:var(--text-muted); font-size:10px; margin-bottom:4px; }
+        .crop-grid input { width:100%; min-width:0; background:#0b1220; color:var(--text-main); border:1px solid var(--border); border-radius:7px; padding:8px; font-size:12px; }
+        .photo-actions { display:flex; flex-wrap:wrap; gap:6px; }
+        .photo-actions .btn { flex:1; min-width:110px; }
+        .section-kicker { font-size:10px; color:#7dd3fc; font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin:10px 0 7px; }
+        .btn:disabled,.btn-sm:disabled { opacity:.45; cursor:not-allowed; }
+        .photo-file-name { color:var(--text-muted); font-size:10px; overflow-wrap:anywhere; margin-top:7px; }
+
+        /* Workspace */
+        .workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Free-Transform Viewport Stage */
+        .canvas-stage {
+            flex: 1;
+            background-color: #05070c;
+            background-image:
+                linear-gradient(45deg, #0d121f 25%, transparent 25%),
+                linear-gradient(-45deg, #0d121f 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #0d121f 75%),
+                linear-gradient(-45deg, transparent 75%, #0d121f 75%);
+            background-size: 22px 22px;
+            background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+            position: relative;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #drop-zone {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px dashed rgba(56, 189, 248, 0.35);
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 34px 20px;
+            text-align: center;
+            cursor: pointer;
+            max-width: 340px;
+            width: calc(100% - 32px);
+            z-index: 10;
+        }
+
+        #drop-zone.dragover {
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        canvas#editorCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+            display: none;
+            border-radius: 4px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+            touch-action: none;
+            cursor: grab;
+        }
+
+        canvas#editorCanvas:active { cursor: grabbing; }
+        #cropOverlay { position:absolute; top:0; left:0; transform-origin:0 0; display:none; pointer-events:none; z-index:8; }
+        .crop-mode-hint { display:none; margin-top:8px; padding:8px 10px; border:1px solid rgba(56,189,248,.28); border-radius:8px; background:rgba(8,145,178,.09); color:#bae6fd; font-size:11px; line-height:1.5; }
+        .crop-mode-hint.active { display:block; }
+        .crop-toolbar { display:flex; gap:7px; flex-wrap:wrap; margin-top:8px; }
+        .crop-toolbar .btn { flex:1; min-width:105px; }
+        .crop-readout { color:var(--text-muted); font:10px 'JetBrains Mono',monospace; margin-top:7px; }
+
+        /* Floating HUD */
+        .canvas-hud {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #cbd5e1;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            z-index: 15;
+            white-space: nowrap;
+        }
+
+        .zoom-btn {
+            background: #1e293b;
+            border: 1px solid var(--border);
+            color: #f8fafc;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Sidebars */
+        .sidebar-left {
+            width: 355px;
+            background: var(--bg-surface);
+            backdrop-filter: blur(18px);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sidebar-right {
+            width: 375px;
+            background: var(--bg-surface);
+            backdrop-filter: blur(18px);
+            border-left: 1px solid var(--border);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .card-header.collapsed { margin-bottom: 0; }
+
+        .card-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .card-body.hidden-body { display: none; }
+
+        /* Layers List */
+        .layers-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 145px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+        }
+
+        .layer-item {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: 0.15s;
+        }
+
+        .layer-item.selected {
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.14);
+        }
+
+        .layer-text-preview {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        .layer-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .field { margin-bottom: 9px; }
+        .field:last-child { margin-bottom: 0; }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        label span {
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--accent); }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .font-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 6px;
+            align-items: center;
+        }
+
+        /* Custom Color Trigger Button */
+        .color-trigger {
+            width: 100%;
+            height: 34px;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .color-trigger:hover { border-color: var(--accent); }
+
+        .color-swatch-box {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+            background-image:
+                linear-gradient(45deg, #334155 25%, transparent 25%),
+                linear-gradient(-45deg, #334155 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #334155 75%),
+                linear-gradient(-45deg, transparent 75%, #334155 75%);
+            background-size: 8px 8px;
+            background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+        }
+
+        .color-swatch-fill {
+            position: absolute;
+            inset: 0;
+        }
+
+        .color-trigger-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-main);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 5px;
+            background: #1e293b;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: rgba(248, 113, 113, 0.12);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.3);
+        }
+
+        .nudge-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .nudge-btn {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 6px 4px;
+            border-radius: 7px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .nudge-btn:active { background: var(--accent); color: #05070c; }
+
+        textarea.code-box {
+            flex: 1;
+            width: 100%;
+            background: #05070c;
+            color: #34d399;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+        }
+
+        /* Pro Color Picker Modal */
+        .cp-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 14px;
+        }
+
+        .cp-backdrop.open { display: flex; }
+
+        .cp-modal {
+            width: 100%;
+            max-width: 360px;
+            max-height: 92dvh;
+            overflow-y: auto;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .cp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cp-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cp-wheel-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        canvas#colorWheel {
+            border-radius: 50%;
+            cursor: crosshair;
+            touch-action: none;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.12), 0 10px 25px rgba(0,0,0,0.6);
+        }
+
+        .cp-sliders {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .cp-format-tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            background: #070b14;
+            padding: 3px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .cp-tab {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 0;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .cp-tab.active {
+            background: var(--accent);
+            color: #05070c;
+        }
+
+        .cp-input-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 6px;
+        }
+
+        .cp-palette-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+        }
+
+        .cp-swatch {
+            aspect-ratio: 1;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.18);
+            cursor: pointer;
+            transition: transform 0.12s;
+        }
+
+        .cp-swatch:hover { transform: scale(1.12); border-color: #fff; }
+
+        /* Mobile Bottom Tabs */
+        .mobile-tabs {
+            display: none;
+            height: 54px;
+            background: #0b0f19;
+            border-top: 1px solid var(--border);
+            grid-template-columns: repeat(3, 1fr);
+            flex-shrink: 0;
+            z-index: 25;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.08);
+            border-top: 2px solid var(--accent);
+        }
+
+        .project-actions { display:flex; gap:5px; flex-wrap:wrap; }
+        .code-toolbar { display:flex; gap:6px; }
+        .code-status { font-size:10px; color:var(--text-muted); min-height:14px; }
+        #pythonCode { flex:1; min-height:220px; resize:vertical; }
+        .btn-sm.warn { border-color:rgba(251,191,36,.35); color:#fcd34d; }
+        @media (max-width: 700px) {
+            .topbar { height:auto; min-height:52px; flex-wrap:wrap; padding:7px 10px; row-gap:7px; }
+            .brand { font-size:14px; }
+            .top-actions { order:2; width:100%; overflow-x:auto; flex-wrap:nowrap; padding-bottom:2px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+            .top-actions::-webkit-scrollbar { display:none; }
+            .top-actions .btn-sm { flex:0 0 auto; white-space:nowrap; padding:6px 9px; }
+        }
+        @media (max-width: 960px) {
+            .workspace { flex-direction: column; }
+            .canvas-stage {
+                height: 46dvh;
+                flex: none;
+                border-bottom: 1px solid var(--border);
+            }
+            .sidebar-left, .sidebar-right {
+                width: 100%;
+                flex: 1;
+                border: none;
+                overflow-y: auto;
+            }
+            .mobile-tabs { display: grid; }
+            .mobile-hidden { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <span>PIL Studio</span>
+            <span class="brand-tag">PRO</span>
+        </div>
+        <div class="top-actions">
+            <button type="button" class="btn-sm" id="panModeBtn" onclick="togglePanMode()">✋ Pan</button>
+            <button type="button" class="btn-sm" onclick="document.getElementById('fileInput').click()">📁 Open Photo</button>
+            <button type="button" class="btn-sm" onclick="document.getElementById('replaceFileInput').click()">🔁 Replace Photo</button>
+            <button type="button" class="btn-sm" onclick="document.getElementById('projectInput').click()">↥ Import</button>
+            <button type="button" class="btn-sm" onclick="exportProject()">JSON</button>
+            <button type="button" class="btn-sm primary" onclick="downloadImage()">⬇ PNG</button>
+            <input type="file" id="fileInput" accept="image/*" style="display:none">
+            <input type="file" id="replaceFileInput" accept="image/*" style="display:none" onchange="replacePhoto(event)">
+            <input type="file" id="projectInput" accept=".json,application/json" style="display:none" onchange="importProjectFile(event)">
+        </div>
+    </header>
+
+    <div class="workspace">
+        <aside class="sidebar-left" id="controlsPanel">
+
+            <!-- Text Layers & Editor Card -->
+            <div class="card" id="card-text">
+                <div class="card-header" id="header-text">
+                    <div class="card-title">
+                        <span>✍️ Layers</span>
+                        <span id="layerCount" style="color:#cbd5e1; font-family:'JetBrains Mono',monospace;">0</span>
+                    </div>
+                    <button type="button" class="btn-sm" style="padding:2px 8px; font-size:10px;" onclick="toggleCard('text', this)">Hide</button>
+                </div>
+
+                <div class="card-body" id="body-text">
+                    <div class="layers-list" id="layersList"></div>
+
+                    <div class="row-2 field">
+                        <button type="button" class="btn btn-accent" onclick="createNewLayer()">+ New Text Layer</button>
+                        <button type="button" class="btn" onclick="openDuplicatePanel()">⧉ Duplicate</button>
+                    </div>
+                    <div class="duplicate-panel" id="duplicatePanel" style="display:none;">
+                        <div class="card-title" style="margin-bottom:8px;">⧉ Duplicate selected layer</div>
+                        <div class="duplicate-grid">
+                            <div><label>Copies</label><input id="duplicateCount" type="number" min="1" max="50" value="5"></div>
+                            <div><label>Direction</label><select id="duplicateDirection"><option value="down">↓ Down</option><option value="up">↑ Up</option><option value="right">→ Right</option><option value="left">← Left</option></select></div>
+                            <div style="grid-column:1/-1"><label>Distance per copy (px)</label><input id="duplicateStep" type="number" min="0" max="5000" value="20"></div>
+                        </div>
+                        <div class="ide-hint" style="margin-top:6px;">ဥပမာ 5 copies + Down + 20px ဆိုရင် တစ်ခုချင်း 20px စီ အောက်ဆင်းသွားမယ်။</div>
+                        <div class="duplicate-actions"><button type="button" class="btn btn-accent" onclick="duplicateSelectedLayer()">Create Copies</button><button type="button" class="btn" onclick="closeDuplicatePanel()">Cancel</button></div>
+                    </div>
+
+
+                    <div class="panel-toggle-row">
+                        <button type="button" class="btn" id="precisionToggleBtn" onclick="togglePrecisionPanel()">🎚 Rotate / Size ▸</button>
+                        <button type="button" class="btn" id="barcodeToggleBtn" onclick="toggleBarcodePanel()">📊 Barcode ▾</button>
+                    </div>
+                    <div class="precision-panel" id="precisionPanel" style="display:none;">
+                        <div class="precision-head">
+                            <div class="card-title">🎚 Rotate &amp; Size — Precision</div>
+                            <button type="button" class="btn-sm" style="padding:2px 8px; font-size:10px;" onclick="togglePrecisionPanel()">Hide</button>
+                        </div>
+                        <div class="ide-hint">Layer တစ်ခုကို အရင်ရွေးပါ။ Slider ကိုဆွဲလို့ရသလို ဂဏန်း box ထဲ တိုက်ရိုက်ရိုက်ထည့်လို့လည်း ရတယ်။ <b>Step</b> က bar တစ်ဆင့်ရွှေ့တိုင်း ဘယ်လောက်ပြောင်းမလဲ ဆိုတာပါ — ဥပမာ Step = 1 ဆိုရင် တစ်ဆင့်ကို 1° (သို့) 1px၊ Step = 5 ဆိုရင် တစ်ဆင့်ကို 5° (သို့) 5px၊ Step = 0.1 ဆိုရင် အသေးစိတ် 0.1 စီ ချိန်လို့ရမယ်။ − / + ခလုတ်က Step တစ်ခုစာ အတိအကျ ရွှေ့ပေးတယ်။</div>
+
+                        <div class="prec-row" id="precRow-rotate">
+                            <div class="prec-top">
+                                <span class="prec-label" id="precLabel-rotate">↻ Rotate</span>
+                                <span class="prec-value"><input type="number" id="precVal-rotate" step="any" oninput="onPrecisionValueInput('rotate')"><span class="prec-unit" id="precUnit-rotate">°</span></span>
+                            </div>
+                            <div class="prec-slider-row">
+                                <button type="button" class="prec-step-btn" onclick="stepPrecision('rotate', -1)">−</button>
+                                <input type="range" id="precSlider-rotate" step="1" oninput="onPrecisionSliderInput('rotate')" onchange="onPrecisionSliderDone('rotate')">
+                                <button type="button" class="prec-step-btn" onclick="stepPrecision('rotate', 1)">+</button>
+                            </div>
+                            <div class="prec-step-row">
+                                <span>Step (တစ်ဆင့်ရွှေ့ရင်)</span>
+                                <input type="number" id="precStep-rotate" value="1" min="0.01" step="any" oninput="onPrecisionStepChange('rotate')">
+                                <span id="precStepUnit-rotate">° စီ ပြောင်းမယ်</span>
+                            </div>
+                        </div>
+                        <div class="prec-row" id="precRow-size">
+                            <div class="prec-top">
+                                <span class="prec-label" id="precLabel-size">Size</span>
+                                <span class="prec-value"><input type="number" id="precVal-size" step="any" oninput="onPrecisionValueInput('size')"><span class="prec-unit" id="precUnit-size">px</span></span>
+                            </div>
+                            <div class="prec-slider-row">
+                                <button type="button" class="prec-step-btn" onclick="stepPrecision('size', -1)">−</button>
+                                <input type="range" id="precSlider-size" step="1" oninput="onPrecisionSliderInput('size')" onchange="onPrecisionSliderDone('size')">
+                                <button type="button" class="prec-step-btn" onclick="stepPrecision('size', 1)">+</button>
+                            </div>
+                            <div class="prec-step-row">
+                                <span>Step (တစ်ဆင့်ရွှေ့ရင်)</span>
+                                <input type="number" id="precStep-size" value="1" min="0.01" step="any" oninput="onPrecisionStepChange('size')">
+                                <span id="precStepUnit-size">px စီ ပြောင်းမယ်</span>
+                            </div>
+                        </div>
+                        <div class="prec-row" id="precRow-width">
+                            <div class="prec-top">
+                                <span class="prec-label" id="precLabel-width">Width</span>
+                                <span class="prec-value"><input type="number" id="precVal-width" step="any" oninput="onPrecisionValueInput('width')"><span class="prec-unit" id="precUnit-width">px</span></span>
+                            </div>
+                            <div class="prec-slider-row">
+                                <button type="button" class="prec-step-btn" onclick="stepPrecision('width', -1)">−</button>
+                                <input type="range" id="precSlider-width" step="1" oninput="onPrecisionSliderInput('width')" onchange="onPrecisionSliderDone('width')">
+                                <button type="button" class="prec-step-btn" onclick="stepPrecision('width', 1)">+</button>
+                            </div>
+                            <div class="prec-step-row">
+                                <span>Step (တစ်ဆင့်ရွှေ့ရင်)</span>
+                                <input type="number" id="precStep-width" value="1" min="0.01" step="any" oninput="onPrecisionStepChange('width')">
+                                <span id="precStepUnit-width">px စီ ပြောင်းမယ်</span>
+                            </div>
+                        </div>
+                        <div class="prec-row" id="precRow-height">
+                            <div class="prec-top">
+                                <span class="prec-label" id="precLabel-height">Height</span>
+                                <span class="prec-value"><input type="number" id="precVal-height" step="any" oninput="onPrecisionValueInput('height')"><span class="prec-unit" id="precUnit-height">px</span></span>
+                            </div>
+                            <div class="prec-slider-row">
+                                <button type="button" class="prec-step-btn" onclick="stepPrecision('height', -1)">−</button>
+                                <input type="range" id="precSlider-height" step="1" oninput="onPrecisionSliderInput('height')" onchange="onPrecisionSliderDone('height')">
+                                <button type="button" class="prec-step-btn" onclick="stepPrecision('height', 1)">+</button>
+                            </div>
+                            <div class="prec-step-row">
+                                <span>Step (တစ်ဆင့်ရွှေ့ရင်)</span>
+                                <input type="number" id="precStep-height" value="1" min="0.01" step="any" oninput="onPrecisionStepChange('height')">
+                                <span id="precStepUnit-height">px စီ ပြောင်းမယ်</span>
+                            </div>
+                        </div>
+                        <button type="button" class="btn" style="margin-top:8px;" onclick="resetRotation()">↺ Rotate 0° ပြန်ထားမယ်</button>
+                    </div>
+
+                    <div class="barcode-panel" id="barcodePanel">
+                        <div class="precision-head">
+                            <div class="card-title">📊 Barcode Generator</div>
+                            <button type="button" class="btn-sm" style="padding:2px 8px; font-size:10px;" onclick="toggleBarcodePanel()">Hide</button>
+                        </div>
+                        <div class="field">
+                            <label>Barcode Number / Text</label>
+                            <input type="text" id="barcodeInput" value="885123456789" placeholder="ဥပမာ 885123456789" autocomplete="off" oninput="updateBarcodePreview()">
+                        </div>
+                        <div class="field">
+                            <label>Barcode Type</label>
+                            <select id="barcodeType" onchange="updateBarcodePreview()">
+                                <option value="code128" selected>Code 128 — နံပါတ်/စာ အကုန်ရ</option>
+                                <option value="ean13">EAN-13 — ကုန်ပစ္စည်း (12/13 လုံး)</option>
+                                <option value="upca">UPC-A — (11/12 လုံး)</option>
+                                <option value="ean8">EAN-8 — (7/8 လုံး)</option>
+                            </select>
+                        </div>
+                        <div class="barcode-preview-wrap"><canvas id="barcodePreview" width="360" height="130"></canvas></div>
+                        <div class="barcode-msg" id="barcodeMsg"></div>
+                        <button type="button" class="btn btn-accent" style="margin-top:8px;" onclick="createBarcodeLayer()">+ Add Barcode Layer</button>
+                        <div class="ide-hint" style="margin-top:6px;">Number ရိုက်ထည့်လိုက်တာနဲ့ preview ပေါ်မယ်။ Add လုပ်ရင် text layer လိုပဲ layer အသစ်ဖြစ်ပြီး ဆွဲရွှေ့ / ထောင့်ဆွဲ resize လုပ်လို့ရမယ်။ Python code ထဲမှာလည်း အလိုအလျောက် ပါလာမယ်။</div>
+                    </div>
+
+                    <div class="barcode-edit-panel" id="barcodeEditPanel" style="display:none;">
+                        <div class="card-title" style="margin-bottom:8px;">📊 Selected Barcode Layer</div>
+                        <div class="field">
+                            <label>Barcode Number / Text</label>
+                            <input type="text" id="barcodeEditInput" autocomplete="off" oninput="onSelectedPropChange()">
+                        </div>
+                        <div class="row-2 field">
+                            <div>
+                                <label>Type</label>
+                                <select id="barcodeEditType" onchange="onSelectedPropChange()">
+                                    <option value="code128">Code 128</option>
+                                    <option value="ean13">EAN-13</option>
+                                    <option value="upca">UPC-A</option>
+                                    <option value="ean8">EAN-8</option>
+                                </select>
+                            </div>
+                            <div style="display:flex; align-items:flex-end; padding-bottom:8px;">
+                                <label class="barcode-check"><input type="checkbox" id="barcodeShowText" checked onchange="onSelectedPropChange()"> နံပါတ်ပြမယ်</label>
+                                <label class="barcode-check" style="margin-top:6px;"><input type="checkbox" id="barcodeTransparentBg" checked onchange="onSelectedPropChange()"> နောက်ခံ transparent</label>
+                            </div>
+                        </div>
+                        <div class="row-2 field">
+                            <div><label>Width (px)</label><input type="number" id="barcodeWidth" min="60" max="4000" oninput="onSelectedPropChange()"></div>
+                            <div><label>Height (px)</label><input type="number" id="barcodeHeight" min="30" max="2000" oninput="onSelectedPropChange()"></div>
+                        </div>
+                        <div class="barcode-msg" id="barcodeEditMsg"></div>
+                        <div class="ide-hint">ဓာတ်ပုံပေါ်မှာ barcode ကိုဆွဲရွှေ့၊ ↘ ထောင့်ကိုဆွဲရင် အရွယ်ပြောင်းနိုင်ပါတယ်။ နောက်ခံက transparent ပါ — ဓာတ်ပုံအရောင်ပေါ်မှာ ဘားတွေပဲ ပေါ်မယ်။ Scan ဖတ်ရခက်ရင် transparent ကိုပိတ်ပြီး အဖြူခံ ပြန်ဖွင့်ပါ။</div>
+                    </div>
+
+                    <div id="textEditPanel">
+                    <div class="field">
+                        <label>Selected Layer Text</label>
+                        <input type="text" id="textInput" placeholder="Select or create a layer..." oninput="onSelectedPropChange()">
+                    </div>
+
+                    <div class="field">
+                        <label>Font (.ttf / .otf)</label>
+                        <div class="font-row">
+                            <input type="text" id="fontName" value="arial.ttf" placeholder="e.g. Pyidaungsu.ttf" oninput="onSelectedPropChange()">
+                            <button type="button" class="btn-sm" onclick="document.getElementById('fontFileInput').click()">+ TTF</button>
+                            <input type="file" id="fontFileInput" accept=".ttf,.otf,.woff,.woff2" style="display:none;">
+                        </div>
+                        <div id="importedFontsInfo" style="font-size:11px; color:#34d399; margin-top:4px; display:none;"></div>
+                    </div>
+
+                    <div class="row-2 field">
+                        <div>
+                            <label>Size (px)</label>
+                            <input type="number" id="fontSize" value="56" min="8" max="800" oninput="onSelectedPropChange()">
+                        </div>
+                        <div>
+                            <label>Text Color</label>
+                            <button type="button" class="color-trigger" onclick="openColorPicker('text')">
+                                <span class="color-swatch-box"><span class="color-swatch-fill" id="textSwatchFill" style="background:#ffffff;"></span></span>
+                                <span class="color-trigger-label" id="textColorLabel">#FFFFFFFF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row-2 field">
+                        <div>
+                            <label>Outline Width</label>
+                            <input type="number" id="strokeWidth" value="0" min="0" max="40" oninput="onSelectedPropChange()">
+                        </div>
+                        <div>
+                            <label>Outline Color</label>
+                            <button type="button" class="color-trigger" onclick="openColorPicker('stroke')">
+                                <span class="color-swatch-box"><span class="color-swatch-fill" id="strokeSwatchFill" style="background:#000000;"></span></span>
+                                <span class="color-trigger-label" id="strokeColorLabel">#000000FF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                        <div class="row-2 field">
+                            <div>
+                                <label>Width (px)</label>
+                                <input type="number" id="textWidth" min="10" max="8000" oninput="onTextBoxSizeChange()">
+                            </div>
+                            <div>
+                                <label>Height (px)</label>
+                                <input type="number" id="textHeight" min="8" max="4000" oninput="onTextBoxSizeChange()">
+                            </div>
+                        </div>
+                        <div class="row-2 field" style="align-items:center;">
+                            <div class="ide-hint">Width/Height ချိန်ရင် စာကို အဲဒီ box size အတိုင်း ဆန့်/ကျုံ့ပေးမယ်။ ↘ ထောင့်ဆွဲရင်လည်း ဒီနှစ်ခု ပြောင်းမယ်။</div>
+                            <button type="button" class="btn-sm" style="justify-content:center;" onclick="resetTextBoxSize()">↺ Natural Size</button>
+                        </div>
+                    </div>
+                    <div style="margin-top:8px;">
+                        <button type="button" class="btn btn-danger" onclick="deleteSelectedLayer()">🗑 Delete Selected Layer</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fine Position Card -->
+            <div class="card" id="card-pos">
+                <div class="card-header" id="header-pos">
+                    <div class="card-title">
+                        <span>🎯 Position & Drag Resize</span>
+                        <span id="coordReadout" style="color:#f8fafc; font-family:'JetBrains Mono',monospace;">X: 0, Y: 0</span>
+                    </div>
+                    <button type="button" class="btn-sm" style="padding:2px 8px; font-size:10px;" onclick="toggleCard('pos', this)">Hide</button>
+                </div>
+
+                <div class="card-body" id="body-pos">
+                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:7px;">
+                        Drag text / barcode to move • Drag ↘ corner box to resize freely
+                    </div>
+                    <div class="nudge-grid">
+                        <button type="button" class="nudge-btn" onclick="nudgeLayer(-2, 0)">◀ -2</button>
+                        <button type="button" class="nudge-btn" onclick="nudgeLayer(0, -2)">▲ -2</button>
+                        <button type="button" class="nudge-btn" onclick="nudgeLayer(0, 2)">▼ +2</button>
+                        <button type="button" class="nudge-btn" onclick="nudgeLayer(2, 0)">▶ +2</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Photo Adjustments Card -->
+            <div class="card" id="card-adjust">
+                <div class="card-header" id="header-adjust">
+                    <div class="card-title">
+                        <span>🎛 Photo Adjustments</span>
+                    </div>
+                    <div style="display:flex; gap:4px;">
+                        <button type="button" class="btn-sm" style="padding:2px 7px; font-size:10px;" onclick="resetAdjustments()">Reset</button>
+                        <button type="button" class="btn-sm" style="padding:2px 7px; font-size:10px;" onclick="toggleCard('adjust', this)">Hide</button>
+                    </div>
+                </div>
+
+                <div class="card-body" id="body-adjust">
+                    <div class="section-kicker">Photo tools</div>
+                    <div class="photo-actions">
+                        <button type="button" class="btn btn-accent" onclick="document.getElementById('replaceFileInput').click()">🔁 Replace Photo</button>
+                        <button type="button" class="btn" onclick="resetCropFields()">↺ Full Image</button>
+                    </div>
+                    <div class="photo-file-name" id="photoFileName">No photo loaded</div>
+                    <div class="section-kicker">Visual crop</div>
+                    <p class="photo-tool-note">Crop ကိုနှိပ်ပြီး ဓာတ်ပုံပေါ်က ဘောင်လေးကို mouse / လက်နဲ့ ဆွဲညှိပါ။ အတွင်းကိုဆွဲရင် ရွှေ့နိုင်ပြီး ထောင့်/ဘေးလက်ကိုင်တွေကိုဆွဲရင် အရွယ်ပြောင်းနိုင်ပါတယ်။</p>
+                    <div class="crop-toolbar">
+                        <button type="button" class="btn btn-accent" id="cropModeBtn" onclick="toggleCropMode()">✂ Crop Select</button>
+                        <button type="button" class="btn" onclick="resetCropSelection()">↺ Reset Selection</button>
+                    </div>
+                    <div class="crop-mode-hint" id="cropModeHint">✦ Crop Mode ဖွင့်ထားသည်။ ဓာတ်ပုံပေါ်တွင် ဆွဲပြီး Crop ဘောင်ရွေးပါ။ အစိမ်းရောင်ဘောင်အတွင်းပိုင်းကို သိမ်းမည်။</div>
+                    <div class="crop-readout" id="cropReadout">Selection: —</div>
+                    <div class="photo-actions" style="margin-top:8px;">
+                        <button type="button" class="btn btn-accent" onclick="applyCrop()">Apply Crop</button>
+                        <button type="button" class="btn" onclick="cancelCropMode()">Cancel</button>
+                    </div>
+                    <div class="crop-grid" style="display:none;">
+                        <input id="cropX" type="number" value="0"><input id="cropY" type="number" value="0"><input id="cropW" type="number" value="100"><input id="cropH" type="number" value="100">
+                    </div>
+                    <div class="section-kicker">Adjustments</div>
+                    <div class="field">
+                        <label>Brightness <span id="val-bright">1.0</span></label>
+                        <input type="range" id="brightness" min="0.2" max="2.0" step="0.05" value="1.0" oninput="renderCanvas()">
+                    </div>
+
+                    <div class="field">
+                        <label>Contrast <span id="val-contrast">1.0</span></label>
+                        <input type="range" id="contrast" min="0.2" max="2.0" step="0.05" value="1.0" oninput="renderCanvas()">
+                    </div>
+
+                    <div class="field">
+                        <label>Saturation <span id="val-sat">1.0</span></label>
+                        <input type="range" id="saturation" min="0.0" max="2.5" step="0.05" value="1.0" oninput="renderCanvas()">
+                    </div>
+
+                    <div class="field">
+                        <label>Blur <span id="val-blur">0</span></label>
+                        <input type="range" id="blur" min="0" max="15" step="1" value="0" oninput="renderCanvas()">
+                    </div>
+
+                    <div class="row-2" style="margin-top:8px; align-items:center;">
+                        <label style="margin:0; cursor:pointer; color:var(--text-main);">
+                            <input type="checkbox" id="grayscale" onchange="renderCanvas()" style="margin-right:5px;"> Grayscale
+                        </label>
+                        <button type="button" class="btn-sm" onclick="rotateImage()" style="justify-content:center;">🔄 Rotate 90°</button>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Free-Transform Viewport Stage -->
+        <main class="canvas-stage" id="canvasStage">
+            <div class="canvas-hud" id="canvasHud">
+                <span id="hudRes">0×0</span>
+                <button type="button" class="zoom-btn" onclick="zoomAroundCenter(0.8)">−</button>
+                <span id="zoomLabel">100%</span>
+                <button type="button" class="zoom-btn" onclick="zoomAroundCenter(1.25)">+</button>
+                <button type="button" class="btn-sm" style="padding:2px 7px; font-size:10px;" onclick="resetViewTransform()">Fit</button>
+            </div>
+
+            <div id="drop-zone" onclick="document.getElementById('fileInput').click()">
+                <div style="font-size:32px; margin-bottom:8px;">🖼️</div>
+                <div style="font-weight:600; font-size:14px; margin-bottom:4px;">Drop Photo or Tap to Select</div>
+                <div style="font-size:12px; color:var(--text-muted);">Pinch anywhere to zoom • Drag freely in any direction</div>
+            </div>
+
+            <canvas id="editorCanvas"></canvas>
+            <canvas id="cropOverlay"></canvas>
+        </main>
+
+        <!-- Right Sidebar: Code Output -->
+        <aside class="sidebar-right" id="codePanel">
+            <div class="card-header" style="margin-bottom:0;">
+                <div class="card-title">
+                    <span>🐍 Python PIL Code</span>
+                    <span style="color:var(--success); font-size:10px;">● Auto Sync</span>
+                </div>
+                <button type="button" class="btn-sm" style="padding:2px 8px; font-size:10px;" id="toggleCodeBtn" onclick="toggleCodeBody()">Hide</button>
+            </div>
+            <div class="ide-toolbar">
+                <div class="ide-toolbar" style="justify-content:flex-start;">
+                    <button type="button" class="btn-sm" onclick="resetCodeFromState()">↺ Reset</button>
+                    <button type="button" class="btn-sm primary" onclick="applyCodePreview()">▶ Apply Preview</button>
+                    <button type="button" class="btn-sm" onclick="downloadPythonCode()">⬇ .py</button>
+                </div>
+                <span class="ide-hint">Ctrl + Enter · Apply</span>
+            </div>
+            <div class="ide-editor"><pre class="ide-gutter" id="ideGutter">1</pre><textarea id="pythonCode" class="code-box" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="# PIL Studio Mini IDE&#10;# Edit code, then Apply Preview"></textarea></div>
+            <div class="ide-status-row"><span id="codeStatus">Generated code · supported PIL edits can be previewed</span><span id="ideCursor">Ln 1, Col 1</span></div>
+            <button type="button" class="btn btn-accent" id="copyBtn" onclick="copyCode()">📋 Copy Python Code</button>
+        </aside>
+    </div>
+
+    <nav class="mobile-tabs">
+        <button type="button" class="tab-btn active" onclick="switchMobileTab('text', this)">
+            <span>✍️</span><span>Layers</span>
+        </button>
+        <button type="button" class="tab-btn" onclick="switchMobileTab('adjust', this)">
+            <span>🎛</span><span>Adjust</span>
+        </button>
+        <button type="button" class="tab-btn" onclick="switchMobileTab('code', this)">
+            <span>🐍</span><span>Code</span>
+        </button>
+    </nav>
+
+    <!-- Pro Custom Color Picker Modal -->
+    <div class="cp-backdrop" id="cpBackdrop" onclick="if(event.target===this) closeColorPicker()">
+        <div class="cp-modal">
+            <div class="cp-header">
+                <div class="cp-title">
+                    <span class="color-swatch-box" style="width:20px; height:20px;"><span class="color-swatch-fill" id="cpPreviewFill"></span></span>
+                    <span id="cpTitleText">Pro Color Studio</span>
+                </div>
+                <button type="button" class="btn-sm" onclick="closeColorPicker()">✕ Done</button>
+            </div>
+
+            <div class="cp-wheel-wrap">
+                <canvas id="colorWheel" width="188" height="188"></canvas>
+                <div class="cp-sliders">
+                    <div>
+                        <label>Brightness (V) <span id="cpValLabel">100%</span></label>
+                        <input type="range" id="cpValueSlider" min="0" max="100" value="100" oninput="onCpSliderChange()">
+                    </div>
+                    <div>
+                        <label>Opacity (Alpha) <span id="cpAlphaLabel">255</span></label>
+                        <input type="range" id="cpAlphaSlider" min="0" max="255" value="255" oninput="onCpSliderChange()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="cp-format-tabs">
+                <button type="button" class="cp-tab active" onclick="setCpFormat('HEX', this)">HEX</button>
+                <button type="button" class="cp-tab" onclick="setCpFormat('RGB', this)">RGB</button>
+                <button type="button" class="cp-tab" onclick="setCpFormat('RGBA', this)">RGBA</button>
+                <button type="button" class="cp-tab" onclick="setCpFormat('ARGB', this)">ARGB</button>
+            </div>
+
+            <div class="cp-input-row">
+                <input type="text" id="cpCodeInput" style="font-family:'JetBrains Mono',monospace; font-size:12px;" placeholder="#RRGGBBAA or r,g,b,a" oninput="onCpTextInput()">
+                <button type="button" class="btn-sm" onclick="saveCurrentSwatch()">+ Save</button>
+            </div>
+
+            <div>
+                <label style="margin-bottom:6px;">Color Patterns & Saved Swatches</label>
+                <div class="cp-palette-grid" id="cpPaletteGrid"></div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('fileInput');
+    const fontFileInput = document.getElementById('fontFileInput');
+    const canvas = document.getElementById('editorCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasHud = document.getElementById('canvasHud');
+    const canvasStage = document.getElementById('canvasStage');
+    const layersListEl = document.getElementById('layersList');
+
+    let baseImg = new Image();
+    let fileName = "input.jpg";
+    let pythonSourceFileName = "input.jpg";
+    let cropHistory = []; // ordered destructive crop steps, reproduced in generated PIL code
+    let rotation = 0;
+
+    // Free-form Viewport Transform
+    let zoomScale = 1.0;
+    let panX = 0;
+    let panY = 0;
+
+    let panMode = false;
+    const cropOverlay = document.getElementById('cropOverlay');
+    const cropCtx = cropOverlay.getContext('2d');
+    let cropMode = false;
+    let cropRect = null;
+    let cropDrag = null;
+    let customFonts = {};
+    let customFontData = {}; // font filename -> data URL for portable project files
+    let projectImageData = '';
+
+    // Current default colors stored as RGBA objects {r, g, b, a}
+    let currentTextColor = { r: 255, g: 255, b: 255, a: 255 };
+    let currentStrokeColor = { r: 0, g: 0, b: 0, a: 255 };
+
+    let layers = [];
+    let selectedIdx = -1;
+    let layerCounter = 0;
+
+    // Pointer / Pinch / Text Drag / Text Resize State
+    let activePointers = new Map();
+    let interactionMode = null;
+    let dragOffset = { x: 0, y: 0 };
+    let resizeStart = { x: 0, y: 0, size: 56, w: 320, h: 110 };
+    let panStart = { clientX: 0, clientY: 0, panX: 0, panY: 0 };
+    let pinchState = { dist: 0, zoom: 1, focalCanvasX: 0, focalCanvasY: 0 };
+
+    // ==================== PRO COLOR PICKER ENGINE ====================
+    const cpBackdrop = document.getElementById('cpBackdrop');
+    const wheelCanvas = document.getElementById('colorWheel');
+    const wheelCtx = wheelCanvas.getContext('2d');
+    let cpTarget = 'text'; // 'text' | 'stroke'
+    let cpFormat = 'HEX';  // 'HEX' | 'RGB' | 'RGBA' | 'ARGB'
+    let cpHsv = { h: 0, s: 0, v: 1, a: 255 };
+    let isDraggingWheel = false;
+
+    let paletteSwatches = [
+        { r: 255, g: 255, b: 255, a: 255 },
+        { r: 0, g: 0, b: 0, a: 255 },
+        { r: 225, g: 156, b: 53, a: 255 },  // Luxury Gold
+        { r: 56, g: 189, b: 248, a: 255 },  // Cyan Neon
+        { r: 129, g: 140, b: 248, a: 255 }, // Indigo
+        { r: 244, g: 63, b: 94, a: 255 },   // Rose Red
+        { r: 16, g: 185, b: 129, a: 255 },  // Emerald
+        { r: 250, g: 204, b: 21, a: 255 },  // Yellow
+        { r: 168, g: 85, b: 247, a: 255 },  // Purple
+        { r: 249, g: 115, b: 22, a: 255 },  // Orange
+        { r: 15, g: 23, b: 42, a: 255 },    // Slate Dark
+        { r: 226, g: 232, b: 240, a: 255 }, // Silver
+        { r: 0, g: 255, b: 170, a: 255 },   // Cyber Mint
+        { r: 255, g: 0, b: 128, a: 255 },   // Cyber Pink
+        { r: 255, g: 255, b: 255, a: 150 }, // Glass White
+        { r: 0, g: 0, b: 0, a: 140 }        // Glass Black
+    ];
+
+    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+    function toHex2(n) { return clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0').toUpperCase(); }
+    function rgbaToCss(c) { return `rgba(${c.r}, ${c.g}, ${c.b}, ${(c.a / 255).toFixed(3)})`; }
+    function rgbaToHex8(c) { return `#${toHex2(c.r)}${toHex2(c.g)}${toHex2(c.b)}${toHex2(c.a)}`; }
+    function rgbaToArgbHex(c) { return `#${toHex2(c.a)}${toHex2(c.r)}${toHex2(c.g)}${toHex2(c.b)}`; }
+
+    function hsvToRgb(h, s, v) {
+        const c = v * s;
+        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        const m = v - c;
+        let r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; b = 0; }
+        else if (h < 120) { r = x; g = c; b = 0; }
+        else if (h < 180) { r = 0; g = c; b = x; }
+        else if (h < 240) { r = 0; g = x; b = c; }
+        else if (h < 300) { r = x; g = 0; b = c; }
+        else { r = c; g = 0; b = x; }
+        return {
+            r: Math.round((r + m) * 255),
+            g: Math.round((g + m) * 255),
+            b: Math.round((b + m) * 255)
+        };
+    }
+
+    function rgbToHsv(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const d = max - min;
+        let h = 0;
+        if (d !== 0) {
+            if (max === r) h = 60 * (((g - b) / d) % 6);
+            else if (max === g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+        }
+        if (h < 0) h += 360;
+        const s = max === 0 ? 0 : d / max;
+        return { h, s, v: max };
+    }
+
+    function drawColorWheel() {
+        const w = wheelCanvas.width;
+        const h = wheelCanvas.height;
+        const cx = w / 2, cy = h / 2, radius = w / 2 - 2;
+        const imgData = wheelCtx.createImageData(w, h);
+        const data = imgData.data;
+
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const dx = x - cx, dy = y - cy;
+                const dist = Math.hypot(dx, dy);
+                const idx = (y * w + x) * 4;
+                if (dist <= radius) {
+                    let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                    if (angle < 0) angle += 360;
+                    const sat = dist / radius;
+                    const rgb = hsvToRgb(angle, sat, cpHsv.v);
+                    data[idx] = rgb.r;
+                    data[idx + 1] = rgb.g;
+                    data[idx + 2] = rgb.b;
+                    data[idx + 3] = 255;
+                } else {
+                    data[idx + 3] = 0;
+                }
+            }
+        }
+        wheelCtx.putImageData(imgData, 0, 0);
+
+        // Draw selection reticle on wheel
+        const rad = cpHsv.h * (Math.PI / 180);
+        const rx = cx + Math.cos(rad) * cpHsv.s * radius;
+        const ry = cy + Math.sin(rad) * cpHsv.s * radius;
+        wheelCtx.beginPath();
+        wheelCtx.arc(rx, ry, 7, 0, Math.PI * 2);
+        wheelCtx.lineWidth = 2.5;
+        wheelCtx.strokeStyle = '#ffffff';
+        wheelCtx.stroke();
+        wheelCtx.beginPath();
+        wheelCtx.arc(rx, ry, 9, 0, Math.PI * 2);
+        wheelCtx.lineWidth = 1.5;
+        wheelCtx.strokeStyle = '#000000';
+        wheelCtx.stroke();
+    }
+
+    function formatColorForTab(c, fmt) {
+        if (fmt === 'HEX') return c.a === 255 ? `#${toHex2(c.r)}${toHex2(c.g)}${toHex2(c.b)}` : rgbaToHex8(c);
+        if (fmt === 'RGB') return `rgb(${c.r}, ${c.g}, ${c.b})`;
+        if (fmt === 'RGBA') return `rgba(${c.r}, ${c.g}, ${c.b}, ${c.a})`;
+        if (fmt === 'ARGB') return rgbaToArgbHex(c);
+        return rgbaToHex8(c);
+    }
+
+    function syncColorTriggersUI() {
+        document.getElementById('textSwatchFill').style.background = rgbaToCss(currentTextColor);
+        document.getElementById('textColorLabel').innerText = rgbaToHex8(currentTextColor);
+        document.getElementById('strokeSwatchFill').style.background = rgbaToCss(currentStrokeColor);
+        document.getElementById('strokeColorLabel').innerText = rgbaToHex8(currentStrokeColor);
+    }
+
+    function applyCpToTarget(updateInputBox = true) {
+        if (selectedIdx > -1 && layers[selectedIdx]?.locked) return;
+        const rgb = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
+        const col = { r: rgb.r, g: rgb.g, b: rgb.b, a: Math.round(cpHsv.a) };
+
+        document.getElementById('cpPreviewFill').style.background = rgbaToCss(col);
+        document.getElementById('cpValLabel').innerText = `${Math.round(cpHsv.v * 100)}%`;
+        document.getElementById('cpAlphaLabel').innerText = `${col.a}`;
+        if (updateInputBox) {
+            document.getElementById('cpCodeInput').value = formatColorForTab(col, cpFormat);
+        }
+
+        if (cpTarget === 'text') {
+            currentTextColor = { ...col };
+            if (selectedIdx > -1) layers[selectedIdx].color = { ...col };
+        } else {
+            currentStrokeColor = { ...col };
+            if (selectedIdx > -1) layers[selectedIdx].strokeColor = { ...col };
+        }
+        syncColorTriggersUI();
+        renderCanvas(false, false);
+    }
+
+    function openColorPicker(target) {
+        cpTarget = target;
+        const c = (target === 'text') ? currentTextColor : currentStrokeColor;
+        const hsv = rgbToHsv(c.r, c.g, c.b);
+        cpHsv = { h: hsv.h, s: hsv.s, v: hsv.v, a: c.a };
+        document.getElementById('cpTitleText').innerText = target === 'text' ? 'Text Color Studio' : 'Outline Color Studio';
+        document.getElementById('cpValueSlider').value = Math.round(cpHsv.v * 100);
+        document.getElementById('cpAlphaSlider').value = cpHsv.a;
+        drawColorWheel();
+        applyCpToTarget(true);
+        renderPaletteSwatches();
+        cpBackdrop.classList.add('open');
+    }
+
+    function closeColorPicker() {
+        cpBackdrop.classList.remove('open');
+    }
+
+    function setCpFormat(fmt, btn) {
+        cpFormat = fmt;
+        document.querySelectorAll('.cp-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const rgb = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
+        document.getElementById('cpCodeInput').value = formatColorForTab({ ...rgb, a: cpHsv.a }, cpFormat);
+    }
+
+    function onCpSliderChange() {
+        cpHsv.v = parseInt(document.getElementById('cpValueSlider').value) / 100;
+        cpHsv.a = parseInt(document.getElementById('cpAlphaSlider').value);
+        drawColorWheel();
+        applyCpToTarget(true);
+    }
+
+    function parseAnyColor(str, mode) {
+        const s = str.trim();
+        // Hex formats: #RGB, #RRGGBB, #RRGGBBAA, or #AARRGGBB (when ARGB)
+        if (/^#?[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(s)) {
+            const hex = s.startsWith('#') ? s.slice(1) : s;
+            if (hex.length === 6) {
+                return {
+                    r: parseInt(hex.slice(0, 2), 16),
+                    g: parseInt(hex.slice(2, 4), 16),
+                    b: parseInt(hex.slice(4, 6), 16),
+                    a: cpHsv.a
+                };
+            }
+            if (hex.length === 8) {
+                if (mode === 'ARGB') {
+                    return {
+                        a: parseInt(hex.slice(0, 2), 16),
+                        r: parseInt(hex.slice(2, 4), 16),
+                        g: parseInt(hex.slice(4, 6), 16),
+                        b: parseInt(hex.slice(6, 8), 16)
+                    };
+                }
+                return {
+                    r: parseInt(hex.slice(0, 2), 16),
+                    g: parseInt(hex.slice(2, 4), 16),
+                    b: parseInt(hex.slice(4, 6), 16),
+                    a: parseInt(hex.slice(6, 8), 16)
+                };
+            }
+        }
+        // Numeric lists: rgb(r,g,b), rgba(r,g,b,a), argb(a,r,g,b), or raw "r, g, b"
+        const nums = s.match(/[\d.]+/g);
+        if (nums && nums.length >= 3) {
+            const n = nums.map(Number);
+            if (mode === 'ARGB' && n.length >= 4) {
+                const aVal = n[0] <= 1 ? Math.round(n[0] * 255) : clamp(Math.round(n[0]), 0, 255);
+                return { r: clamp(n[1], 0, 255), g: clamp(n[2], 0, 255), b: clamp(n[3], 0, 255), a: aVal };
+            }
+            let aVal = cpHsv.a;
+            if (n.length >= 4) {
+                aVal = n[3] <= 1 ? Math.round(n[3] * 255) : clamp(Math.round(n[3]), 0, 255);
+            }
+            return { r: clamp(n[0], 0, 255), g: clamp(n[1], 0, 255), b: clamp(n[2], 0, 255), a: aVal };
+        }
+        return null;
+    }
+
+    function onCpTextInput() {
+        const val = document.getElementById('cpCodeInput').value;
+        const parsed = parseAnyColor(val, cpFormat);
+        if (!parsed) return;
+        const hsv = rgbToHsv(parsed.r, parsed.g, parsed.b);
+        cpHsv = { h: hsv.h, s: hsv.s, v: hsv.v, a: parsed.a };
+        document.getElementById('cpValueSlider').value = Math.round(cpHsv.v * 100);
+        document.getElementById('cpAlphaSlider').value = cpHsv.a;
+        drawColorWheel();
+        applyCpToTarget(false);
+    }
+
+    function pickWheelPoint(e) {
+        const rect = wheelCanvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * wheelCanvas.width;
+        const y = ((e.clientY - rect.top) / rect.height) * wheelCanvas.height;
+        const cx = wheelCanvas.width / 2, cy = wheelCanvas.height / 2, radius = wheelCanvas.width / 2 - 2;
+        const dx = x - cx, dy = y - cy;
+        let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+        if (angle < 0) angle += 360;
+        const sat = Math.min(1, Math.hypot(dx, dy) / radius);
+        cpHsv.h = angle;
+        cpHsv.s = sat;
+        drawColorWheel();
+        applyCpToTarget(true);
+    }
+
+    wheelCanvas.addEventListener('pointerdown', (e) => {
+        isDraggingWheel = true;
+        wheelCanvas.setPointerCapture(e.pointerId);
+        pickWheelPoint(e);
+    });
+    wheelCanvas.addEventListener('pointermove', (e) => {
+        if (isDraggingWheel) pickWheelPoint(e);
+    });
+    wheelCanvas.addEventListener('pointerup', (e) => {
+        isDraggingWheel = false;
+        try { wheelCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    function renderPaletteSwatches() {
+        const grid = document.getElementById('cpPaletteGrid');
+        grid.innerHTML = paletteSwatches.map((c, idx) => `
+            <button type="button" class="cp-swatch" style="background:${rgbaToCss(c)};" onclick="selectSwatch(${idx})" title="${rgbaToHex8(c)}"></button>
+        `).join('');
+    }
+
+    function selectSwatch(idx) {
+        const c = paletteSwatches[idx];
+        const hsv = rgbToHsv(c.r, c.g, c.b);
+        cpHsv = { h: hsv.h, s: hsv.s, v: hsv.v, a: c.a };
+        document.getElementById('cpValueSlider').value = Math.round(cpHsv.v * 100);
+        document.getElementById('cpAlphaSlider').value = cpHsv.a;
+        drawColorWheel();
+        applyCpToTarget(true);
+    }
+
+    function saveCurrentSwatch() {
+        const rgb = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
+        paletteSwatches.unshift({ r: rgb.r, g: rgb.g, b: rgb.b, a: Math.round(cpHsv.a) });
+        if (paletteSwatches.length > 24) paletteSwatches.pop();
+        renderPaletteSwatches();
+    }
+
+    // ==================== STUDIO UI & CANVAS ENGINE ====================
+    function toggleCard(id, btn) {
+        const body = document.getElementById(`body-${id}`);
+        const header = document.getElementById(`header-${id}`);
+        const isHidden = body.classList.toggle('hidden-body');
+        header.classList.toggle('collapsed', isHidden);
+        btn.innerText = isHidden ? 'Show' : 'Hide';
+    }
+
+    function toggleCodeBody() {
+        const box = document.getElementById('pythonCode');
+        const copyBtn = document.getElementById('copyBtn');
+        const btn = document.getElementById('toggleCodeBtn');
+        const hidden = box.style.display === 'none';
+        box.style.display = hidden ? 'block' : 'none';
+        copyBtn.style.display = hidden ? 'block' : 'none';
+        btn.innerText = hidden ? 'Hide' : 'Show';
+    }
+
+    function togglePanMode() {
+        panMode = !panMode;
+        const btn = document.getElementById('panModeBtn');
+        btn.classList.toggle('active-pill', panMode);
+        canvas.style.cursor = panMode ? 'move' : 'grab';
+    }
+
+    function switchMobileTab(tab, btn) {
+        if (window.innerWidth > 960) return;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const controlsPanel = document.getElementById('controlsPanel');
+        const codePanel = document.getElementById('codePanel');
+        const cardText = document.getElementById('card-text');
+        const cardPos = document.getElementById('card-pos');
+        const cardAdjust = document.getElementById('card-adjust');
+
+        if (tab === 'code') {
+            controlsPanel.classList.add('mobile-hidden');
+            codePanel.classList.remove('mobile-hidden');
+        } else {
+            codePanel.classList.add('mobile-hidden');
+            controlsPanel.classList.remove('mobile-hidden');
+            const showText = (tab === 'text');
+            cardText.classList.toggle('mobile-hidden', !showText);
+            cardPos.classList.toggle('mobile-hidden', !showText);
+            cardAdjust.classList.toggle('mobile-hidden', showText);
+        }
+    }
+
+    function handleResize() {
+        if (window.innerWidth > 960) {
+            document.getElementById('controlsPanel').classList.remove('mobile-hidden');
+            document.getElementById('codePanel').classList.remove('mobile-hidden');
+            document.getElementById('card-text').classList.remove('mobile-hidden');
+            document.getElementById('card-pos').classList.remove('mobile-hidden');
+            document.getElementById('card-adjust').classList.remove('mobile-hidden');
+        } else {
+            const active = document.querySelector('.tab-btn.active');
+            if (active) active.click();
+        }
+        if (baseImg.src) applyCanvasTransform();
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    function applyCanvasTransform() {
+        canvas.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
+        cropOverlay.style.transform = canvas.style.transform;
+        document.getElementById('zoomLabel').innerText = `${Math.round(zoomScale * 100)}%`;
+    }
+
+    function resetViewTransform() {
+        if (!baseImg.src || !canvas.width || !canvas.height) return;
+        const stageW = canvasStage.clientWidth;
+        const stageH = canvasStage.clientHeight;
+        const fitScale = Math.min((stageW - 32) / canvas.width, (stageH - 64) / canvas.height, 1);
+        zoomScale = Math.max(0.1, Number(fitScale.toFixed(3)));
+        panX = Math.round((stageW - canvas.width * zoomScale) / 2);
+        panY = Math.round((stageH - canvas.height * zoomScale) / 2);
+        applyCanvasTransform();
+    }
+
+    function zoomAtStagePoint(stageX, stageY, targetZoom) {
+        const clampedZoom = Math.min(8.0, Math.max(0.1, targetZoom));
+        const canvasPtX = (stageX - panX) / zoomScale;
+        const canvasPtY = (stageY - panY) / zoomScale;
+        zoomScale = clampedZoom;
+        panX = stageX - canvasPtX * zoomScale;
+        panY = stageY - canvasPtY * zoomScale;
+        applyCanvasTransform();
+    }
+
+    function zoomAroundCenter(factor) {
+        if (!baseImg.src) return;
+        zoomAtStagePoint(canvasStage.clientWidth / 2, canvasStage.clientHeight / 2, zoomScale * factor);
+    }
+
+    canvasStage.addEventListener('wheel', (e) => {
+        if (!baseImg.src) return;
+        e.preventDefault();
+        const rect = canvasStage.getBoundingClientRect();
+        zoomAtStagePoint(e.clientX - rect.left, e.clientY - rect.top, zoomScale * (e.deltaY < 0 ? 1.14 : 1 / 1.14));
+    }, { passive: false });
+
+    // Font Import
+    fontFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const buffer = await file.arrayBuffer();
+        customFontData[file.name] = await new Promise((resolve, reject) => {
+            const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(file);
+        });
+        const cssFamily = `CustomFont_${Date.now()}`;
+        const face = new FontFace(cssFamily, buffer);
+        await face.load();
+        document.fonts.add(face);
+
+        customFonts[file.name] = cssFamily;
+        document.getElementById('fontName').value = file.name;
+        const infoEl = document.getElementById('importedFontsInfo');
+        infoEl.style.display = 'block';
+        infoEl.innerText = `Loaded: ${file.name}`;
+        onSelectedPropChange();
+    });
+
+    function getCanvasFontString(fontFile, size) {
+        const fam = customFonts[fontFile];
+        if (fam) return `600 ${size}px "${fam}", 'Noto Sans Myanmar', sans-serif`;
+        return `600 ${size}px 'Inter', 'Noto Sans Myanmar', sans-serif`;
+    }
+
+    // Image Load
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) loadImage(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) loadImage(e.target.files[0], false);
+        e.target.value = '';
+    });
+
+    function replacePhoto(event) {
+        const file = event.target.files && event.target.files[0];
+        if (file) loadImage(file, true);
+        event.target.value = '';
+    }
+
+    function loadImage(file, isReplacement = false) {
+        const previousRotation = rotation;
+        fileName = file.name;
+        pythonSourceFileName = file.name;
+        cropHistory = [];
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            projectImageData = ev.target.result;
+            const nextImage = new Image();
+            nextImage.onload = () => {
+                baseImg = nextImage;
+                // Replacement swaps only the background photo. Text layers and their styling remain untouched.
+                if (!isReplacement) rotation = 0;
+                else rotation = previousRotation;
+                dropZone.style.display = 'none';
+                canvas.style.display = 'block';
+                canvasHud.style.display = 'flex';
+                document.getElementById('photoFileName').textContent = `${fileName} · ${baseImg.width}×${baseImg.height}`;
+                renderCanvas(true, false);
+                resetCropFields();
+            };
+            nextImage.onerror = () => alert('Could not open this image. Please choose another file.');
+            nextImage.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function resetCropFields() {
+        if (!baseImg.src) return;
+        const rotated = rotation % 180 !== 0;
+        const w = rotated ? baseImg.height : baseImg.width;
+        const h = rotated ? baseImg.width : baseImg.height;
+        cropRect = {x:0,y:0,w,h};
+        syncCropOverlay();
+    }
+
+    function applyCrop() {
+        if (!baseImg.src) return alert('Open a photo first.');
+        const selected = cropRect || {x:0,y:0,w:canvas.width,h:canvas.height};
+        const cropStep = {
+            x: Math.floor(selected.x), y: Math.floor(selected.y),
+            w: Math.floor(selected.w), h: Math.floor(selected.h),
+            rotation,
+            brightness: document.getElementById('brightness').value,
+            contrast: document.getElementById('contrast').value,
+            saturation: document.getElementById('saturation').value,
+            blur: document.getElementById('blur').value,
+            grayscale: document.getElementById('grayscale').checked
+        };
+        const x = Math.max(0, Math.floor(selected.x));
+        const y = Math.max(0, Math.floor(selected.y));
+        const w = Math.floor(selected.w);
+        const h = Math.floor(selected.h);
+        const rotated = rotation % 180 !== 0;
+        const sourceW = rotated ? baseImg.height : baseImg.width;
+        const sourceH = rotated ? baseImg.width : baseImg.height;
+        if (w < 1 || h < 1 || x >= sourceW || y >= sourceH || x + w > sourceW || y + h > sourceH) {
+            return alert(`Crop area is outside the image. Current size: ${sourceW}×${sourceH}px.`);
+        }
+
+        // Render the adjusted photo only (without text) so crop never bakes text into the background.
+        const photoCanvas = document.createElement('canvas');
+        photoCanvas.width = sourceW; photoCanvas.height = sourceH;
+        const pctx = photoCanvas.getContext('2d');
+        const bright = document.getElementById('brightness').value;
+        const contrast = document.getElementById('contrast').value;
+        const sat = document.getElementById('saturation').value;
+        const blur = document.getElementById('blur').value;
+        const gray = document.getElementById('grayscale').checked;
+        pctx.filter = `brightness(${bright}) contrast(${contrast}) saturate(${sat}) blur(${blur}px) grayscale(${gray ? 100 : 0}%)`;
+        pctx.translate(sourceW / 2, sourceH / 2);
+        pctx.rotate((rotation * Math.PI) / 180);
+        pctx.drawImage(baseImg, -baseImg.width / 2, -baseImg.height / 2);
+
+        const cropped = document.createElement('canvas');
+        cropped.width = w; cropped.height = h;
+        cropped.getContext('2d').drawImage(photoCanvas, x, y, w, h, 0, 0, w, h);
+        const dataUrl = cropped.toDataURL('image/png');
+        const croppedImage = new Image();
+        croppedImage.onload = () => {
+            baseImg = croppedImage;
+            cropHistory.push(cropStep);
+            projectImageData = dataUrl;
+            fileName = fileName.replace(/\.[^.]+$/, '') + '_cropped.png';
+            // Shift every text layer by the crop origin so its position relative to the photo is preserved.
+            layers.forEach(layer => { layer.x -= x; layer.y -= y; });
+            rotation = 0;
+            document.getElementById('brightness').value = 1;
+            document.getElementById('contrast').value = 1;
+            document.getElementById('saturation').value = 1;
+            document.getElementById('blur').value = 0;
+            document.getElementById('grayscale').checked = false;
+            document.getElementById('photoFileName').textContent = `${fileName} · ${w}×${h}`;
+            renderLayersList();
+            renderCanvas(true, false);
+            resetCropFields();
+            cropRect = null; cancelCropMode();
+        };
+        croppedImage.src = dataUrl;
+    }
+
+
+    function getCropBounds() {
+        const w = canvas.width, h = canvas.height;
+        if (!cropRect) return { x: Math.round(w * .1), y: Math.round(h * .1), w: Math.round(w * .8), h: Math.round(h * .8) };
+        return cropRect;
+    }
+    function syncCropFields() {
+        if (!cropRect) return;
+        document.getElementById('cropX').value = Math.round(cropRect.x);
+        document.getElementById('cropY').value = Math.round(cropRect.y);
+        document.getElementById('cropW').value = Math.round(cropRect.w);
+        document.getElementById('cropH').value = Math.round(cropRect.h);
+        document.getElementById('cropReadout').textContent = `Selection: ${Math.round(cropRect.w)} × ${Math.round(cropRect.h)} px  ·  X ${Math.round(cropRect.x)} / Y ${Math.round(cropRect.y)}`;
+    }
+    function syncCropOverlay() {
+        if (!baseImg.src || !canvas.width || !canvas.height) return;
+        if (cropOverlay.width !== canvas.width) cropOverlay.width = canvas.width;
+        if (cropOverlay.height !== canvas.height) cropOverlay.height = canvas.height;
+        cropOverlay.style.display = cropMode ? 'block' : 'none';
+        cropOverlay.style.transform = canvas.style.transform;
+        cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
+        if (!cropMode || !cropRect) return;
+        const r = cropRect, x=r.x, y=r.y, w=r.w, h=r.h;
+        cropCtx.save();
+        cropCtx.fillStyle = 'rgba(2,6,23,.58)';
+        cropCtx.fillRect(0,0,canvas.width,canvas.height);
+        cropCtx.clearRect(x,y,w,h);
+        cropCtx.strokeStyle = '#34d399'; cropCtx.lineWidth = Math.max(2, 2/zoomScale);
+        cropCtx.setLineDash([8/zoomScale,5/zoomScale]); cropCtx.strokeRect(x,y,w,h); cropCtx.setLineDash([]);
+        cropCtx.strokeStyle = 'rgba(255,255,255,.45)'; cropCtx.lineWidth = 1/zoomScale;
+        for(let i=1;i<3;i++){ cropCtx.beginPath(); cropCtx.moveTo(x+w*i/3,y); cropCtx.lineTo(x+w*i/3,y+h); cropCtx.moveTo(x,y+h*i/3); cropCtx.lineTo(x+w,y+h*i/3); cropCtx.stroke(); }
+        const hs=Math.max(8,10/zoomScale); cropCtx.fillStyle='#ecfdf5'; cropCtx.strokeStyle='#059669'; cropCtx.lineWidth=1/zoomScale;
+        [[x,y],[x+w/2,y],[x+w,y],[x,y+h/2],[x+w,y+h/2],[x,y+h],[x+w/2,y+h],[x+w,y+h]].forEach(([hx,hy])=>{cropCtx.fillRect(hx-hs/2,hy-hs/2,hs,hs);cropCtx.strokeRect(hx-hs/2,hy-hs/2,hs,hs);});
+        cropCtx.restore();
+        syncCropFields();
+    }
+    function toggleCropMode() {
+        if (!baseImg.src) return alert('Open a photo first.');
+        cropMode = !cropMode;
+        if (cropMode && (!cropRect || (cropRect.x === 0 && cropRect.y === 0 && cropRect.w === canvas.width && cropRect.h === canvas.height))) cropRect = {x:Math.round(canvas.width*.1),y:Math.round(canvas.height*.1),w:Math.round(canvas.width*.8),h:Math.round(canvas.height*.8)};
+        document.getElementById('cropModeBtn').classList.toggle('active-pill',cropMode);
+        document.getElementById('cropModeBtn').textContent = cropMode ? '✓ Crop Mode On' : '✂ Crop Select';
+        document.getElementById('cropModeHint').classList.toggle('active',cropMode);
+        canvas.style.cursor = cropMode ? 'crosshair' : 'grab';
+        syncCropOverlay();
+    }
+    function resetCropSelection() {
+        if (!baseImg.src) return;
+        cropRect = {x:Math.round(canvas.width*.1),y:Math.round(canvas.height*.1),w:Math.round(canvas.width*.8),h:Math.round(canvas.height*.8)};
+        if (!cropMode) toggleCropMode(); else syncCropOverlay();
+    }
+    function cancelCropMode() { cropMode=false; document.getElementById('cropModeBtn').classList.remove('active-pill'); document.getElementById('cropModeBtn').textContent='✂ Crop Select'; document.getElementById('cropModeHint').classList.remove('active'); syncCropOverlay(); }
+    function cropHandleAt(p) {
+        if(!cropRect) return null; const r=cropRect, t=Math.max(12,18/zoomScale);
+        const pts=[['nw',r.x,r.y],['n',r.x+r.w/2,r.y],['ne',r.x+r.w,r.y],['w',r.x,r.y+r.h/2],['e',r.x+r.w,r.y+r.h/2],['sw',r.x,r.y+r.h],['s',r.x+r.w/2,r.y+r.h],['se',r.x+r.w,r.y+r.h]];
+        for(const [k,x,y] of pts) if(Math.abs(p.x-x)<=t && Math.abs(p.y-y)<=t) return k;
+        if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h) return 'move';
+        return 'new';
+    }
+    function updateCropDrag(p) {
+        const d=cropDrag; if(!d) return;
+        if(d.kind==='new') { const x=Math.min(d.startX,p.x),y=Math.min(d.startY,p.y); cropRect={x,y,w:Math.abs(p.x-d.startX),h:Math.abs(p.y-d.startY)}; }
+        else if(d.kind==='move') { cropRect.x=clamp(d.rect.x+p.x-d.startX,0,canvas.width-d.rect.w); cropRect.y=clamp(d.rect.y+p.y-d.startY,0,canvas.height-d.rect.h); }
+        else {
+            let x1=d.rect.x,y1=d.rect.y,x2=d.rect.x+d.rect.w,y2=d.rect.y+d.rect.h;
+            if(d.kind.includes('w')) x1=clamp(p.x,0,x2-1); if(d.kind.includes('e')) x2=clamp(p.x,x1+1,canvas.width);
+            if(d.kind.includes('n')) y1=clamp(p.y,0,y2-1); if(d.kind.includes('s')) y2=clamp(p.y,y1+1,canvas.height);
+            cropRect={x:x1,y:y1,w:x2-x1,h:y2-y1};
+        }
+        syncCropOverlay();
+    }
+
+    function rotateImage() {
+        if (!baseImg.src) return;
+        rotation = (rotation + 90) % 360;
+        renderCanvas(true, false);
+    }
+
+    function resetAdjustments() {
+        document.getElementById('brightness').value = 1.0;
+        document.getElementById('contrast').value = 1.0;
+        document.getElementById('saturation').value = 1.0;
+        document.getElementById('blur').value = 0;
+        document.getElementById('grayscale').checked = false;
+        rotation = 0;
+        renderCanvas(true, false);
+    }
+
+
+    // ==================== BARCODE ENGINE ====================
+    // Self-contained encoders (no external library): Code 128-B, EAN-13, UPC-A, EAN-8.
+    // The generated Python code embeds the same logic, so preview == PIL output.
+    const CODE128_PATTERNS = ("212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 " +
+        "221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 " +
+        "221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 " +
+        "212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 " +
+        "231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 " +
+        "231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 " +
+        "314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 " +
+        "112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 " +
+        "111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 " +
+        "214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 " +
+        "114131 311141 411131 211412 211214 211232 2331112").split(" ");
+    const EAN_L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+    const EAN_G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
+    const EAN13_PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+    const eanR = d => EAN_L[d].split("").map(b => b === "1" ? "0" : "1").join("");
+
+    function barcodeCheckDigit(digits, firstWeight) {
+        let sum = 0;
+        for (let i = 0; i < digits.length; i++) sum += Number(digits[i]) * (i % 2 === 0 ? firstWeight : (firstWeight === 1 ? 3 : 1));
+        return String((10 - (sum % 10)) % 10);
+    }
+
+    // Returns { value: normalized (check digit added), bits: "101..." } or throws Error.
+    function encodeBarcode(rawValue, type) {
+        const value = String(rawValue ?? "").trim();
+        if (!value) throw new Error("Barcode number အရင်ရိုက်ထည့်ပါ။");
+        if (type === "code128") {
+            for (const ch of value) {
+                const c = ch.charCodeAt(0);
+                if (c < 32 || c > 126) throw new Error("Code 128 က အင်္ဂလိပ်စာ/နံပါတ် (ASCII) ပဲ ရပါတယ်။");
+            }
+            const codes = [104]; // Start B
+            let checksum = 104;
+            [...value].forEach((ch, i) => { const v = ch.charCodeAt(0) - 32; codes.push(v); checksum += v * (i + 1); });
+            codes.push(checksum % 103, 106); // check + Stop
+            let bits = "";
+            for (const code of codes) {
+                let bar = true;
+                for (const w of CODE128_PATTERNS[code]) { bits += (bar ? "1" : "0").repeat(Number(w)); bar = !bar; }
+            }
+            return { value, bits };
+        }
+        const digitsOnly = value.replace(/[\s-]/g, "");
+        if (!/^\d+$/.test(digitsOnly)) throw new Error("ဒီ type က နံပါတ်ချည်းပဲ ရပါတယ်။ စာပါရင် Code 128 ကိုရွေးပါ။");
+        const finish = (digits, body) => ({ value: digits, bits: "101" + body + "101" });
+        if (type === "ean13") {
+            let d = digitsOnly;
+            if (d.length === 12) d += barcodeCheckDigit(d, 1);
+            else if (d.length === 13) { if (barcodeCheckDigit(d.slice(0, 12), 1) !== d[12]) throw new Error("EAN-13 check digit မှားနေပါတယ်။ 12 လုံးပဲရိုက်ရင် နောက်ဆုံးတစ်လုံး အလိုအလျောက် တွက်ပေးမယ်။"); }
+            else throw new Error("EAN-13 က 12 လုံး (သို့) 13 လုံး ဖြစ်ရမယ်။ အခုက " + d.length + " လုံးပါ။");
+            const parity = EAN13_PARITY[Number(d[0])];
+            let left = "", right = "";
+            for (let i = 0; i < 6; i++) left += (parity[i] === "L" ? EAN_L : EAN_G)[Number(d[1 + i])];
+            for (let i = 0; i < 6; i++) right += eanR(Number(d[7 + i]));
+            return finish(d, left + "01010" + right);
+        }
+        if (type === "upca") {
+            let d = digitsOnly;
+            if (d.length === 11) d += barcodeCheckDigit(d, 3);
+            else if (d.length === 12) { if (barcodeCheckDigit(d.slice(0, 11), 3) !== d[11]) throw new Error("UPC-A check digit မှားနေပါတယ်။ 11 လုံးပဲရိုက်ရင် အလိုအလျောက် တွက်ပေးမယ်။"); }
+            else throw new Error("UPC-A က 11 လုံး (သို့) 12 လုံး ဖြစ်ရမယ်။ အခုက " + d.length + " လုံးပါ။");
+            let left = "", right = "";
+            for (let i = 0; i < 6; i++) left += EAN_L[Number(d[i])];
+            for (let i = 0; i < 6; i++) right += eanR(Number(d[6 + i]));
+            return finish(d, left + "01010" + right);
+        }
+        if (type === "ean8") {
+            let d = digitsOnly;
+            if (d.length === 7) d += barcodeCheckDigit(d, 3);
+            else if (d.length === 8) { if (barcodeCheckDigit(d.slice(0, 7), 3) !== d[7]) throw new Error("EAN-8 check digit မှားနေပါတယ်။ 7 လုံးပဲရိုက်ရင် အလိုအလျောက် တွက်ပေးမယ်။"); }
+            else throw new Error("EAN-8 က 7 လုံး (သို့) 8 လုံး ဖြစ်ရမယ်။ အခုက " + d.length + " လုံးပါ။");
+            let left = "", right = "";
+            for (let i = 0; i < 4; i++) left += EAN_L[Number(d[i])];
+            for (let i = 0; i < 4; i++) right += eanR(Number(d[4 + i]));
+            return finish(d, left + "01010" + right);
+        }
+        throw new Error("Unknown barcode type: " + type);
+    }
+
+    function isBarcodeLayer(l) { return !!l && l.type === "barcode"; }
+
+    // Guard bars (EAN/UPC) extend a little into the number area, like real barcodes.
+    function barcodeGuardIndexes(type, bitCount) {
+        if (type === "code128") return new Set();
+        const mid = Math.floor(bitCount / 2);
+        return new Set([0, 1, 2, mid - 2, mid - 1, mid, mid + 1, mid + 2, bitCount - 3, bitCount - 2, bitCount - 1]);
+    }
+
+    function drawBarcode(ctx2, l) {
+        const x = l.x, y = l.y, w = Math.max(40, l.w || 320), h = Math.max(24, l.h || 110);
+        const fg = rgbaToCss(l.color || { r: 0, g: 0, b: 0, a: 255 });
+        if (l.showBg === true) {  // default: transparent background, bars only
+            ctx2.fillStyle = rgbaToCss(l.strokeColor || { r: 255, g: 255, b: 255, a: 255 });
+            ctx2.fillRect(x, y, w, h);
+        }
+        let enc;
+        try { enc = encodeBarcode(l.barcodeValue, l.barcodeType || "code128"); }
+        catch (err) {
+            ctx2.save();
+            ctx2.strokeStyle = "#f87171"; ctx2.lineWidth = Math.max(2, w / 160); ctx2.setLineDash([8, 6]);
+            ctx2.strokeRect(x + 2, y + 2, w - 4, h - 4);
+            ctx2.fillStyle = "#f87171"; ctx2.textAlign = "center"; ctx2.textBaseline = "middle";
+            ctx2.font = `600 ${Math.max(12, Math.min(22, h * 0.18))}px Inter, sans-serif`;
+            ctx2.fillText("⚠ Invalid barcode", x + w / 2, y + h / 2);
+            ctx2.restore();
+            return;
+        }
+        const showText = l.showText !== false;
+        const quiet = Math.max(8, w * 0.04);
+        const top = Math.max(4, h * 0.06);
+        const textH = showText ? Math.max(14, h * 0.2) : Math.max(4, h * 0.06);
+        const barH = Math.max(8, h - top - textH);
+        const moduleW = (w - quiet * 2) / enc.bits.length;
+        const guards = barcodeGuardIndexes(l.barcodeType || "code128", enc.bits.length);
+        ctx2.fillStyle = fg;
+        for (let i = 0; i < enc.bits.length; i++) {
+            if (enc.bits[i] !== "1") continue;
+            const extra = guards.has(i) ? textH * 0.45 : 0;
+            ctx2.fillRect(x + quiet + i * moduleW, y + top, moduleW + 0.6, barH + extra);
+        }
+        if (showText) {
+            ctx2.save();
+            ctx2.fillStyle = fg;
+            ctx2.textAlign = "center"; ctx2.textBaseline = "middle";
+            ctx2.font = `500 ${Math.max(10, textH * 0.85)}px 'JetBrains Mono', monospace`;
+            ctx2.fillText(enc.value, x + w / 2, y + top + barH + textH / 2 + textH * 0.08);
+            ctx2.restore();
+        }
+    }
+
+    function updateBarcodePreview() {
+        const input = document.getElementById('barcodeInput');
+        const type = document.getElementById('barcodeType').value;
+        const msg = document.getElementById('barcodeMsg');
+        const prev = document.getElementById('barcodePreview');
+        const pctx = prev.getContext('2d');
+        pctx.clearRect(0, 0, prev.width, prev.height);
+        try {
+            const enc = encodeBarcode(input.value, type);
+            drawBarcode(pctx, { x: 0, y: 0, w: prev.width, h: prev.height, barcodeValue: input.value, barcodeType: type, showText: true, showBg: false,
+                color: { r: 0, g: 0, b: 0, a: 255 }, strokeColor: { r: 255, g: 255, b: 255, a: 0 } });
+            msg.className = 'barcode-msg ok';
+            msg.textContent = enc.value !== input.value.trim()
+                ? `✅ Ready — check digit ပါပြီး အပြည့်အစုံ: ${enc.value}`
+                : `✅ Ready — ${enc.value}`;
+        } catch (err) {
+            pctx.fillStyle = '#ffffff'; pctx.fillRect(0, 0, prev.width, prev.height);
+            pctx.fillStyle = '#94a3b8'; pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+            pctx.font = "600 15px Inter, sans-serif";
+            pctx.fillText('Barcode preview', prev.width / 2, prev.height / 2);
+            msg.className = 'barcode-msg err';
+            msg.textContent = '⚠ ' + err.message;
+        }
+    }
+
+    function createBarcodeLayer() {
+        if (!baseImg.src) return alert("Select or drop a photo first!");
+        const raw = document.getElementById('barcodeInput').value;
+        const type = document.getElementById('barcodeType').value;
+        let enc;
+        try { enc = encodeBarcode(raw, type); }
+        catch (err) { updateBarcodePreview(); return alert(err.message); }
+        layerCounter += 1;
+        const offsetStep = ((layerCounter - 1) % 6) * 28;
+        const w = Math.round(clamp(canvas.width * 0.42, 200, 560));
+        const h = Math.round(w * 0.34);
+        layers.push({
+            id: layerCounter, type: 'barcode', rotation: 0,
+            text: enc.value, barcodeValue: raw.trim(), barcodeType: type, showText: true, showBg: false,
+            x: Math.round((canvas.width - w) / 2 + offsetStep),
+            y: Math.round(canvas.height * 0.55 + offsetStep),
+            w, h, size: h,
+            color: { r: 0, g: 0, b: 0, a: 255 },
+            strokeWidth: 0,
+            strokeColor: { r: 255, g: 255, b: 255, a: 0 },
+            font: 'arial.ttf', locked: false
+        });
+        selectLayer(layers.length - 1);
+        document.getElementById('codeStatus').textContent = `📊 Barcode layer added · ${enc.value} · drag to place it`;
+    }
+
+    // Python helper embedded in generated code when a barcode layer exists.
+    // PIL only — no python-barcode install needed; draws exactly like the preview.
+    function barcodePythonHelper() {
+        return [
+'# ---- Barcode helper (PIL only, no extra install) ----',
+'_CODE128 = ("212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 "',
+'    "221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 "',
+'    "221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 "',
+'    "212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 "',
+'    "231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 "',
+'    "231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 "',
+'    "314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 "',
+'    "112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 "',
+'    "111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 "',
+'    "214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 "',
+'    "114131 311141 411131 211412 211214 211232 2331112").split()',
+'_EAN_L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"]',
+'_EAN_G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"]',
+'_EAN13_PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"]',
+'',
+'def _check_digit(digits, first_weight):',
+'    total = sum(int(d) * (first_weight if i % 2 == 0 else 4 - first_weight) for i, d in enumerate(digits))',
+'    return str((10 - total % 10) % 10)',
+'',
+'def _barcode_bits(value, kind):',
+'    value = str(value).strip()',
+'    if kind == "code128":',
+'        codes, checksum = [104], 104  # Start B',
+'        for i, ch in enumerate(value):',
+'            v = ord(ch) - 32',
+'            if not 0 <= v <= 94:',
+'                raise ValueError("Code 128 supports ASCII text/numbers only")',
+'            codes.append(v); checksum += v * (i + 1)',
+'        codes += [checksum % 103, 106]  # check digit + Stop',
+'        bits = ""',
+'        for code in codes:',
+'            bar = True',
+'            for width in _CODE128[code]:',
+'                bits += ("1" if bar else "0") * int(width); bar = not bar',
+'        return bits, value',
+'    d = value.replace(" ", "").replace("-", "")',
+'    if not d.isdigit():',
+'        raise ValueError("This barcode type needs digits only")',
+'    r = lambda n: "".join("0" if b == "1" else "1" for b in _EAN_L[n])',
+'    if kind == "ean13":',
+'        if len(d) == 12: d += _check_digit(d, 1)',
+'        elif len(d) != 13 or _check_digit(d[:12], 1) != d[12]: raise ValueError("Invalid EAN-13 number")',
+'        parity = _EAN13_PARITY[int(d[0])]',
+'        left = "".join((_EAN_L if parity[i] == "L" else _EAN_G)[int(d[1 + i])] for i in range(6))',
+'        right = "".join(r(int(d[7 + i])) for i in range(6))',
+'    elif kind == "upca":',
+'        if len(d) == 11: d += _check_digit(d, 3)',
+'        elif len(d) != 12 or _check_digit(d[:11], 3) != d[11]: raise ValueError("Invalid UPC-A number")',
+'        left = "".join(_EAN_L[int(d[i])] for i in range(6))',
+'        right = "".join(r(int(d[6 + i])) for i in range(6))',
+'    elif kind == "ean8":',
+'        if len(d) == 7: d += _check_digit(d, 3)',
+'        elif len(d) != 8 or _check_digit(d[:7], 3) != d[7]: raise ValueError("Invalid EAN-8 number")',
+'        left = "".join(_EAN_L[int(d[i])] for i in range(4))',
+'        right = "".join(r(int(d[4 + i])) for i in range(4))',
+'    else:',
+'        raise ValueError("Unknown barcode type: " + kind)',
+'    return "101" + left + "01010" + right + "101", d',
+'',
+'def draw_barcode(draw, value, kind, x, y, w, h, show_text=True, bar_color=(0, 0, 0, 255), bg_color=(255, 255, 255, 0)):  # bg alpha 0 = transparent',
+'    bits, text = _barcode_bits(value, kind)',
+'    if len(bg_color) < 4 or bg_color[3] > 0:  # transparent bg: draw bars only',
+'        draw.rectangle([x, y, x + w - 1, y + h - 1], fill=bg_color)',
+'    quiet = max(8, w * 0.04); top = max(4, h * 0.06)',
+'    text_h = max(14, h * 0.2) if show_text else max(4, h * 0.06)',
+'    bar_h = max(8, h - top - text_h); module = (w - quiet * 2) / len(bits)',
+'    mid = len(bits) // 2',
+'    guards = set() if kind == "code128" else {0, 1, 2, mid - 2, mid - 1, mid, mid + 1, mid + 2, len(bits) - 3, len(bits) - 2, len(bits) - 1}',
+'    for i, bit in enumerate(bits):',
+'        if bit == "1":',
+'            extra = text_h * 0.45 if i in guards else 0',
+'            draw.rectangle([x + quiet + i * module, y + top, x + quiet + (i + 1) * module, y + top + bar_h + extra], fill=bar_color)',
+'    if show_text:',
+'        try:',
+'            font = ImageFont.truetype("arial.ttf", max(10, int(text_h * 0.85)))',
+'        except Exception:',
+'            try:',
+'                font = ImageFont.load_default(size=max(10, int(text_h * 0.85)))',
+'            except Exception:',
+'                font = ImageFont.load_default()',
+'        bbox = draw.textbbox((0, 0), text, font=font)',
+'        draw.text((x + (w - (bbox[2] - bbox[0])) / 2, y + top + bar_h + (text_h - (bbox[3] - bbox[1])) / 2), text, fill=bar_color, font=font)',
+'    return text',
+''
+        ].join("\n");
+    }
+
+    // Separate Text Layers
+    function createNewLayer() {
+        if (!baseImg.src) return alert("Select or drop a photo first!");
+        layerCounter += 1;
+        const offsetStep = ((layerCounter - 1) % 6) * 28;
+        layers.push({
+            id: layerCounter, type: 'text', rotation: 0,
+            text: `Layer ${layerCounter}`,
+            x: Math.round(canvas.width * 0.18 + offsetStep),
+            y: Math.round(canvas.height * 0.18 + offsetStep),
+            size: parseInt(document.getElementById('fontSize').value) || 56,
+            color: { ...currentTextColor },
+            strokeWidth: parseInt(document.getElementById('strokeWidth').value) || 0,
+            strokeColor: { ...currentStrokeColor },
+            font: document.getElementById('fontName').value.trim() || 'arial.ttf',
+            locked: false
+        });
+        selectLayer(layers.length - 1);
+    }
+
+    function selectLayer(idx) {
+        selectedIdx = idx;
+        if (idx >= 0 && idx < layers.length) {
+            const l = layers[idx];
+            document.getElementById('textInput').value = l.text;
+            document.getElementById('fontSize').value = l.size;
+            document.getElementById('strokeWidth').value = l.strokeWidth;
+            document.getElementById('fontName').value = l.font;
+            currentTextColor = { ...l.color };
+            currentStrokeColor = { ...l.strokeColor };
+            syncColorTriggersUI();
+            const bc = isBarcodeLayer(l);
+            document.getElementById('barcodeEditPanel').style.display = bc ? 'block' : 'none';
+            document.getElementById('textEditPanel').style.display = bc ? 'none' : 'block';
+            if (!bc) syncTextBoxInputs(l);
+            if (bc) {
+                document.getElementById('barcodeEditInput').value = l.barcodeValue ?? l.text ?? '';
+                document.getElementById('barcodeEditType').value = l.barcodeType || 'code128';
+                document.getElementById('barcodeWidth').value = Math.round(l.w || 320);
+                document.getElementById('barcodeHeight').value = Math.round(l.h || 110);
+                document.getElementById('barcodeShowText').checked = l.showText !== false;
+                document.getElementById('barcodeTransparentBg').checked = l.showBg !== true;
+                document.getElementById('barcodeInput').value = l.barcodeValue ?? l.text ?? '';
+                document.getElementById('barcodeType').value = l.barcodeType || 'code128';
+                updateBarcodePreview();
+                syncBarcodeEditMsg(l);
+            }
+        } else {
+            document.getElementById('textInput').value = '';
+            document.getElementById('barcodeEditPanel').style.display = 'none';
+            document.getElementById('textEditPanel').style.display = 'block';
+        }
+        renderLayersList();
+        syncSelectedLayerLockUI();
+        syncPrecisionPanel();
+        renderCanvas(false, false);
+    }
+
+    function deleteSelectedLayer() {
+        if (selectedIdx > -1) {
+            if (layers[selectedIdx]?.locked) return alert('This layer is locked. Unlock it before deleting.');
+            layers.splice(selectedIdx, 1);
+            selectLayer(layers.length > 0 ? Math.min(selectedIdx, layers.length - 1) : -1);
+        }
+    }
+
+    function nudgeLayer(dx, dy) {
+        if (selectedIdx > -1) {
+            if (layers[selectedIdx]?.locked) return;
+            layers[selectedIdx].x += dx;
+            layers[selectedIdx].y += dy;
+            renderLayersList();
+            renderCanvas(false, false);
+        }
+    }
+
+    function syncBarcodeEditMsg(l) {
+        const msg = document.getElementById('barcodeEditMsg');
+        if (!msg || !isBarcodeLayer(l)) return;
+        try {
+            const enc = encodeBarcode(l.barcodeValue, l.barcodeType || 'code128');
+            msg.className = 'barcode-msg ok';
+            msg.textContent = '✅ ' + enc.value;
+        } catch (err) {
+            msg.className = 'barcode-msg err';
+            msg.textContent = '⚠ ' + err.message;
+        }
+    }
+
+    function onSelectedPropChange() {
+        if (selectedIdx < 0 || selectedIdx >= layers.length) return;
+        const l = layers[selectedIdx];
+        if (l.locked) { syncSelectedLayerLockUI(); return; }
+        if (isBarcodeLayer(l)) {
+            l.barcodeValue = document.getElementById('barcodeEditInput').value;
+            l.barcodeType = document.getElementById('barcodeEditType').value;
+            l.w = clamp(parseInt(document.getElementById('barcodeWidth').value) || 320, 60, 4000);
+            l.h = clamp(parseInt(document.getElementById('barcodeHeight').value) || 110, 30, 2000);
+            l.size = l.h;
+            l.showText = document.getElementById('barcodeShowText').checked;
+            l.showBg = !document.getElementById('barcodeTransparentBg').checked;
+            l.strokeColor = { r: 255, g: 255, b: 255, a: l.showBg ? 255 : 0 };
+            try { l.text = encodeBarcode(l.barcodeValue, l.barcodeType).value; }
+            catch (_) { l.text = l.barcodeValue; }
+            document.getElementById('barcodeInput').value = l.barcodeValue;
+            document.getElementById('barcodeType').value = l.barcodeType;
+            updateBarcodePreview();
+            syncBarcodeEditMsg(l);
+            renderLayersList();
+            renderCanvas(false, false);
+            return;
+        }
+        l.text = document.getElementById('textInput').value;
+        l.size = Math.max(8, parseInt(document.getElementById('fontSize').value) || 20);
+        l.strokeWidth = parseInt(document.getElementById('strokeWidth').value) || 0;
+        l.font = document.getElementById('fontName').value.trim() || 'arial.ttf';
+        if (!l.w && !l.h) syncTextBoxInputs(l);
+        renderLayersList();
+        renderCanvas(false, false);
+    }
+
+    function syncTextBoxInputs(l) {
+        if (!l || isBarcodeLayer(l)) return;
+        const box = getLayerBox(l);
+        document.getElementById('textWidth').value = Math.round(box.w);
+        document.getElementById('textHeight').value = Math.round(box.h);
+    }
+
+    function onTextBoxSizeChange() {
+        if (selectedIdx < 0 || selectedIdx >= layers.length) return;
+        const l = layers[selectedIdx];
+        if (l.locked || isBarcodeLayer(l)) return;
+        const w = parseInt(document.getElementById('textWidth').value);
+        const h = parseInt(document.getElementById('textHeight').value);
+        if (w > 0) l.w = clamp(w, 10, 8000);
+        if (h > 0) l.h = clamp(h, 8, 4000);
+        renderLayersList();
+        renderCanvas(false, false);
+    }
+
+    function resetTextBoxSize() {
+        if (selectedIdx < 0 || !layers[selectedIdx] || layers[selectedIdx].locked) return;
+        delete layers[selectedIdx].w;
+        delete layers[selectedIdx].h;
+        syncTextBoxInputs(layers[selectedIdx]);
+        renderLayersList();
+        renderCanvas(false, false);
+    }
+
+
+    // ==================== PRECISION SLIDERS + ROTATION ====================
+    function layerRotation(l) { return Number(l?.rotation) || 0; }
+    function rotatePointAround(px, py, cx, cy, deg) {
+        const rad = deg * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+        const dx = px - cx, dy = py - cy;
+        return { x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos };
+    }
+    function togglePrecisionPanel() {
+        const panel = document.getElementById('precisionPanel');
+        const open = panel.style.display === 'none';
+        panel.style.display = open ? 'block' : 'none';
+        document.getElementById('precisionToggleBtn').textContent = open ? '🎚 Rotate / Size ▾' : '🎚 Rotate / Size ▸';
+        if (open) syncPrecisionPanel();
+    }
+    function toggleBarcodePanel() {
+        const panel = document.getElementById('barcodePanel');
+        const open = panel.style.display === 'none';
+        panel.style.display = open ? 'block' : 'none';
+        document.getElementById('barcodeToggleBtn').textContent = open ? '📊 Barcode ▾' : '📊 Barcode ▸';
+    }
+    function resetRotation() {
+        if (selectedIdx < 0 || !layers[selectedIdx] || layers[selectedIdx].locked) return;
+        layers[selectedIdx].rotation = 0;
+        syncPrecisionPanel(); renderLayersList(); renderCanvas(false, false);
+    }
+    let barcodeScaleBase = null;
+    function precisionStep(kind) {
+        const v = parseFloat(document.getElementById('precStep-' + kind).value);
+        return v > 0 ? v : 1;
+    }
+    function onPrecisionStepChange(kind) {
+        document.getElementById('precSlider-' + kind).step = precisionStep(kind);
+    }
+    function precisionRange(kind, l) {
+        if (kind === 'rotate') return { min: -180, max: 180, value: layerRotation(l) };
+        if (kind === 'size') return isBarcodeLayer(l) ? { min: 10, max: 300, value: 100 } : { min: 8, max: 800, value: l.size };
+        const box = getLayerBox(l);
+        if (kind === 'width') return { min: 10, max: Math.max(1000, canvas.width || 1000, Math.ceil(box.w)), value: Math.round(box.w) };
+        return { min: 8, max: Math.max(1000, canvas.height || 1000, Math.ceil(box.h)), value: Math.round(box.h) };
+    }
+    function syncPrecisionPanel() {
+        const l = layers[selectedIdx];
+        const kinds = ['rotate', 'size', 'width', 'height'];
+        kinds.forEach(kind => {
+            const slider = document.getElementById('precSlider-' + kind);
+            const val = document.getElementById('precVal-' + kind);
+            if (!slider || !val) return;
+            slider.disabled = !l || !!l.locked;
+            val.disabled = !l || !!l.locked;
+            if (!l) { val.value = ''; return; }
+            if (kind === 'size') {
+                document.getElementById('precLabel-size').textContent = isBarcodeLayer(l) ? 'Scale' : 'Font Size';
+                document.getElementById('precUnit-size').textContent = isBarcodeLayer(l) ? '%' : 'px';
+                document.getElementById('precStepUnit-size').textContent = (isBarcodeLayer(l) ? '%' : 'px') + ' စီ ပြောင်းမယ်';
+            }
+            if (kind === 'size' && isBarcodeLayer(l) && barcodeScaleBase) return; // mid-scale drag
+            const r = precisionRange(kind, l);
+            slider.min = r.min; slider.max = r.max; slider.step = precisionStep(kind);
+            slider.value = r.value; val.value = Math.round(r.value * 100) / 100;
+        });
+    }
+    function applyPrecisionValue(kind, value) {
+        const l = layers[selectedIdx];
+        if (!l || l.locked || !isFinite(value)) return;
+        if (kind === 'rotate') {
+            l.rotation = Math.round(clamp(value, -180, 180) * 100) / 100;
+        } else if (kind === 'size') {
+            if (isBarcodeLayer(l)) {
+                if (!barcodeScaleBase) barcodeScaleBase = { w: l.w || 320, h: l.h || 110 };
+                const f = clamp(value, 10, 300) / 100;
+                l.w = Math.round(clamp(barcodeScaleBase.w * f, 60, 4000));
+                l.h = Math.round(clamp(barcodeScaleBase.h * f, 30, 2000));
+                l.size = l.h;
+                document.getElementById('barcodeWidth').value = l.w;
+                document.getElementById('barcodeHeight').value = l.h;
+            } else {
+                l.size = Math.round(clamp(value, 8, 800));
+                document.getElementById('fontSize').value = l.size;
+                if (!l.w && !l.h) syncTextBoxInputs(l);
+            }
+        } else if (kind === 'width') {
+            if (isBarcodeLayer(l)) { l.w = Math.round(clamp(value, 60, 4000)); document.getElementById('barcodeWidth').value = l.w; }
+            else { if (!l.h) l.h = Math.round(getLayerBox(l).h); l.w = Math.round(clamp(value, 10, 8000)); document.getElementById('textWidth').value = l.w; }
+        } else if (kind === 'height') {
+            if (isBarcodeLayer(l)) { l.h = Math.round(clamp(value, 30, 2000)); l.size = l.h; document.getElementById('barcodeHeight').value = l.h; }
+            else { if (!l.w) l.w = Math.round(getLayerBox(l).w); l.h = Math.round(clamp(value, 8, 4000)); document.getElementById('textHeight').value = l.h; }
+        }
+        renderLayersList();
+        renderCanvas(false, false);
+        syncPrecisionPanel();
+    }
+    function onPrecisionSliderInput(kind) {
+        applyPrecisionValue(kind, parseFloat(document.getElementById('precSlider-' + kind).value));
+    }
+    function onPrecisionSliderDone(kind) {
+        if (kind === 'size' && isBarcodeLayer(layers[selectedIdx])) { barcodeScaleBase = null; syncPrecisionPanel(); }
+    }
+    function onPrecisionValueInput(kind) {
+        applyPrecisionValue(kind, parseFloat(document.getElementById('precVal-' + kind).value));
+        if (kind === 'size' && isBarcodeLayer(layers[selectedIdx])) barcodeScaleBase = null;
+    }
+    function stepPrecision(kind, dir) {
+        const l = layers[selectedIdx];
+        if (!l || l.locked) return;
+        const step = precisionStep(kind);
+        let current;
+        if (kind === 'size' && isBarcodeLayer(l)) current = 100;
+        else current = precisionRange(kind, l).value;
+        applyPrecisionValue(kind, current + dir * step);
+        if (kind === 'size' && isBarcodeLayer(l)) barcodeScaleBase = null;
+    }
+
+    function renderLayersList() {
+        document.getElementById('layerCount').innerText = `${layers.length}`;
+        if (layers.length === 0) {
+            layersListEl.innerHTML = `<div style="font-size:11px; color:var(--text-muted); padding:6px;">No layers yet. Tap "+ New Text Layer" or add a barcode below.</div>`;
+            return;
+        }
+        layersListEl.innerHTML = layers.map((l, idx) => `
+            <div class="layer-item ${idx === selectedIdx ? 'selected' : ''} ${l.locked ? 'locked' : ''}" onclick="selectLayer(${idx})">
+                <span class="layer-meta">#${l.id}</span>
+                <span class="layer-text-preview">${isBarcodeLayer(l) ? '📊 ' : '✍️ '}${escapeHtml(l.text || '(empty)')}</span>
+                <span class="layer-meta">${isBarcodeLayer(l) ? `${Math.round(l.w || 0)}×${Math.round(l.h || 0)}` : (l.w && l.h ? `${Math.round(l.w)}×${Math.round(l.h)}` : `${l.size}px`)}${layerRotation(l) ? ` ↻${layerRotation(l)}°` : ''}</span>
+                <span class="layer-actions"><button type="button" class="layer-icon-btn ${l.locked ? 'is-locked' : ''}" title="${l.locked ? 'Unlock layer' : 'Lock layer'}" onclick="event.stopPropagation(); toggleLayerLock(${idx})">${l.locked ? '🔒' : '🔓'}</button></span>
+            </div>
+        `).join('');
+    }
+
+    function toggleLayerLock(idx) {
+        if (!layers[idx]) return;
+        layers[idx].locked = !layers[idx].locked;
+        renderLayersList();
+        if (idx === selectedIdx) syncSelectedLayerLockUI();
+        renderCanvas(false, false);
+    }
+
+    function syncSelectedLayerLockUI() {
+        const locked = selectedIdx >= 0 && !!layers[selectedIdx]?.locked;
+        ['textInput','fontName','fontSize','strokeWidth','barcodeEditInput','barcodeEditType','barcodeWidth','barcodeHeight','barcodeShowText','barcodeTransparentBg','textWidth','textHeight'].forEach(id => {
+            const el = document.getElementById(id); if (el) el.disabled = locked;
+        });
+        const status = document.getElementById('codeStatus');
+        if (locked && status) status.textContent = '🔒 Selected layer is locked · unlock it to edit';
+    }
+
+    function openDuplicatePanel() {
+        if (selectedIdx < 0) return alert('Select a layer first.');
+        document.getElementById('duplicatePanel').style.display = 'block';
+    }
+    function closeDuplicatePanel() { document.getElementById('duplicatePanel').style.display = 'none'; }
+    function duplicateSelectedLayer() {
+        if (selectedIdx < 0 || !layers[selectedIdx]) return alert('Select a layer first.');
+        const source = layers[selectedIdx];
+        const count = Math.max(1, Math.min(50, parseInt(document.getElementById('duplicateCount').value) || 1));
+        const step = Math.max(0, Math.min(5000, parseInt(document.getElementById('duplicateStep').value) || 0));
+        const dir = document.getElementById('duplicateDirection').value;
+        const dx = dir === 'right' ? step : dir === 'left' ? -step : 0;
+        const dy = dir === 'down' ? step : dir === 'up' ? -step : 0;
+        const copies = [];
+        for (let i = 1; i <= count; i++) {
+            layerCounter++;
+            copies.push({ ...JSON.parse(JSON.stringify(source)), id: layerCounter,
+                x: Math.round(source.x + dx * i), y: Math.round(source.y + dy * i), locked: false });
+        }
+        layers.splice(selectedIdx + 1, 0, ...copies);
+        selectedIdx = selectedIdx + copies.length;
+        closeDuplicatePanel();
+        selectLayer(selectedIdx);
+        document.getElementById('codeStatus').textContent = `${count} duplicate layer(s) created · ${step}px ${dir}`;
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getTextNaturalSize(l) {
+        ctx.save();
+        ctx.font = getCanvasFontString(l.font, l.size);
+        ctx.textBaseline = 'top';
+        const w = Math.max(24, ctx.measureText(l.text || ' ').width);
+        const h = Math.max(16, l.size);
+        ctx.restore();
+        return { w, h };
+    }
+
+    function getLayerBox(l) {
+        if (isBarcodeLayer(l)) return { x: l.x, y: l.y, w: Math.max(40, l.w || 320), h: Math.max(24, l.h || 110) };
+        if (l.w && l.h) return { x: l.x, y: l.y, w: Math.max(10, l.w), h: Math.max(8, l.h) };
+        ctx.save();
+        ctx.font = getCanvasFontString(l.font, l.size);
+        ctx.textBaseline = 'top';
+        const w = Math.max(24, ctx.measureText(l.text || ' ').width);
+        const h = Math.max(16, l.size);
+        ctx.restore();
+        return { x: l.x, y: l.y, w, h };
+    }
+
+    function renderCanvas(refitView = false, exportMode = false) {
+        if (!baseImg.src) return;
+
+        const isRotated = rotation % 180 !== 0;
+        const newW = isRotated ? baseImg.height : baseImg.width;
+        const newH = isRotated ? baseImg.width : baseImg.height;
+        const sizeChanged = (canvas.width !== newW || canvas.height !== newH);
+        if (sizeChanged) {
+            canvas.width = newW;
+            canvas.height = newH;
+        }
+
+        if (refitView || sizeChanged) resetViewTransform();
+        document.getElementById('hudRes').innerText = `${canvas.width}×${canvas.height}`;
+
+        const bright = document.getElementById('brightness').value;
+        const contrast = document.getElementById('contrast').value;
+        const sat = document.getElementById('saturation').value;
+        const blur = document.getElementById('blur').value;
+        const gray = document.getElementById('grayscale').checked;
+
+        document.getElementById('val-bright').innerText = bright;
+        document.getElementById('val-contrast').innerText = contrast;
+        document.getElementById('val-sat').innerText = sat;
+        document.getElementById('val-blur').innerText = blur;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        ctx.filter = `brightness(${bright}) contrast(${contrast}) saturate(${sat}) blur(${blur}px) grayscale(${gray ? 100 : 0}%)`;
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate((rotation * Math.PI) / 180);
+        ctx.drawImage(baseImg, -baseImg.width / 2, -baseImg.height / 2);
+        ctx.restore();
+
+        layers.forEach((l, idx) => {
+            ctx.save();
+            if (layerRotation(l)) {
+                const rbox = getLayerBox(l);
+                const rcx = rbox.x + rbox.w / 2, rcy = rbox.y + rbox.h / 2;
+                ctx.translate(rcx, rcy);
+                ctx.rotate(layerRotation(l) * Math.PI / 180);
+                ctx.translate(-rcx, -rcy);
+            }
+            if (isBarcodeLayer(l)) {
+                drawBarcode(ctx, l);
+            } else {
+                ctx.font = getCanvasFontString(l.font, l.size);
+                ctx.textBaseline = 'top';
+                let tx = l.x, ty = l.y;
+                if (l.w && l.h) {  // stretch/squeeze text into the chosen width x height box
+                    const nat = getTextNaturalSize(l);
+                    ctx.translate(l.x, l.y);
+                    ctx.scale(l.w / nat.w, l.h / nat.h);
+                    tx = 0; ty = 0;
+                }
+                if (l.strokeWidth > 0) {
+                    ctx.lineWidth = l.strokeWidth * 2;
+                    ctx.strokeStyle = rgbaToCss(l.strokeColor);
+                    ctx.lineJoin = 'round';
+                    ctx.strokeText(l.text, tx, ty);
+                }
+                ctx.fillStyle = rgbaToCss(l.color);
+                ctx.fillText(l.text, tx, ty);
+            }
+
+            if (!exportMode && idx === selectedIdx) {
+                const box = getLayerBox(l);
+                const pad = Math.max(5, canvas.width / 200);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = Math.max(2, canvas.width / 420) / Math.sqrt(zoomScale);
+                ctx.setLineDash([7, 5]);
+                ctx.strokeRect(box.x - pad, box.y - pad, box.w + pad * 2, box.h + pad * 2);
+
+                const handleSize = Math.max(16, 26 / zoomScale);
+                const hx = box.x + box.w + pad - handleSize / 2;
+                const hy = box.y + box.h + pad - handleSize / 2;
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(hx, hy, handleSize, handleSize);
+                ctx.strokeStyle = '#05070c';
+                ctx.lineWidth = Math.max(1.5, 2 / zoomScale);
+                ctx.strokeRect(hx, hy, handleSize, handleSize);
+
+                document.getElementById('coordReadout').innerText = `X: ${l.x}, Y: ${l.y}`;
+            }
+            ctx.restore();
+        });
+
+        if (selectedIdx < 0) document.getElementById('coordReadout').innerText = `X: 0, Y: 0`;
+        if (!exportMode) generatePythonCode();
+    }
+
+    // Focal-Point Pinch Zoom + Free Pan + Text Move/Resize
+    function getStagePoint(clientX, clientY) {
+        const rect = canvasStage.getBoundingClientRect();
+        return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function stageToCanvasPoint(sx, sy) {
+        return { x: (sx - panX) / zoomScale, y: (sy - panY) / zoomScale };
+    }
+
+    function startPinchFromPointers() {
+        const pts = Array.from(activePointers.values());
+        if (pts.length < 2) return;
+        const p1 = getStagePoint(pts[0].x, pts[0].y);
+        const p2 = getStagePoint(pts[1].x, pts[1].y);
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const dist = Math.max(1, Math.hypot(p1.x - p2.x, p1.y - p2.y));
+        const focalCanvas = stageToCanvasPoint(midX, midY);
+
+        pinchState = { dist, zoom: zoomScale, focalCanvasX: focalCanvas.x, focalCanvasY: focalCanvas.y };
+        interactionMode = 'pinch';
+    }
+
+    canvasStage.addEventListener('pointerdown', (e) => {
+        if (!baseImg.src) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try { canvasStage.setPointerCapture(e.pointerId); } catch (_) {}
+
+        if (activePointers.size >= 2) {
+            startPinchFromPointers();
+            return;
+        }
+
+        const sp = getStagePoint(e.clientX, e.clientY);
+        const cp = stageToCanvasPoint(sp.x, sp.y);
+        if (cropMode) {
+            const kind = cropHandleAt(cp);
+            cropDrag = { kind, startX:cp.x, startY:cp.y, rect:cropRect ? {...cropRect} : null };
+            if (kind === 'new') cropRect = {x:cp.x,y:cp.y,w:1,h:1};
+            interactionMode = 'crop-select'; syncCropOverlay(); return;
+        }
+
+        if (!panMode) {
+            if (selectedIdx >= 0 && selectedIdx < layers.length && !layers[selectedIdx].locked) {
+                const l = layers[selectedIdx];
+                const box = getLayerBox(l);
+                const pad = Math.max(5, canvas.width / 200);
+                const handleSize = Math.max(22, 34 / zoomScale);
+                const hx = box.x + box.w + pad;
+                const hy = box.y + box.h + pad;
+
+                const handlePt = layerRotation(l)
+                    ? rotatePointAround(hx, hy, box.x + box.w / 2, box.y + box.h / 2, layerRotation(l))
+                    : { x: hx, y: hy };
+                if (!l.locked && Math.abs(cp.x - handlePt.x) <= handleSize && Math.abs(cp.y - handlePt.y) <= handleSize) {
+                    interactionMode = 'resize-text';
+                    const startBox = getLayerBox(l);
+                    resizeStart = { x: cp.x, y: cp.y, size: l.size, w: startBox.w, h: startBox.h };
+                    return;
+                }
+            }
+
+            const hitPad = Math.max(16, 24 / zoomScale);
+            for (let i = layers.length - 1; i >= 0; i--) {
+                const l = layers[i];
+                const box = getLayerBox(l);
+                const localPt = layerRotation(l)
+                    ? rotatePointAround(cp.x, cp.y, box.x + box.w / 2, box.y + box.h / 2, -layerRotation(l))
+                    : cp;
+                if (localPt.x >= box.x - hitPad && localPt.x <= box.x + box.w + hitPad &&
+                    localPt.y >= box.y - hitPad && localPt.y <= box.y + box.h + hitPad) {
+                    selectLayer(i);
+                    if (!l.locked) {
+                        interactionMode = 'drag-text';
+                        dragOffset = { x: cp.x - l.x, y: cp.y - l.y };
+                    } else {
+                        interactionMode = 'pan-stage';
+                        panStart = { clientX: e.clientX, clientY: e.clientY, panX, panY };
+                    }
+                    return;
+                }
+            }
+        }
+
+        interactionMode = 'pan-stage';
+        panStart = { clientX: e.clientX, clientY: e.clientY, panX, panY };
+    });
+
+    canvasStage.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size >= 2) {
+            if (interactionMode !== 'pinch') {
+                startPinchFromPointers();
+                return;
+            }
+            const pts = Array.from(activePointers.values());
+            const p1 = getStagePoint(pts[0].x, pts[0].y);
+            const p2 = getStagePoint(pts[1].x, pts[1].y);
+            const midX = (p1.x + p2.x) / 2;
+            const midY = (p1.y + p2.y) / 2;
+            const curDist = Math.max(1, Math.hypot(p1.x - p2.x, p1.y - p2.y));
+
+            zoomScale = Math.min(8.0, Math.max(0.1, pinchState.zoom * (curDist / pinchState.dist)));
+            panX = midX - pinchState.focalCanvasX * zoomScale;
+            panY = midY - pinchState.focalCanvasY * zoomScale;
+            applyCanvasTransform();
+            return;
+        }
+
+        const sp = getStagePoint(e.clientX, e.clientY);
+        const cp = stageToCanvasPoint(sp.x, sp.y);
+
+        if (interactionMode === 'crop-select') { updateCropDrag(cp);
+        } else if (interactionMode === 'resize-text' && selectedIdx > -1) {
+            let dx = cp.x - resizeStart.x;
+            let dy = cp.y - resizeStart.y;
+            const rotDeg = layerRotation(layers[selectedIdx]);
+            if (rotDeg) {
+                const rad = -rotDeg * Math.PI / 180;
+                const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+                const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+                dx = lx; dy = ly;
+            }
+            const sel = layers[selectedIdx];
+            if (isBarcodeLayer(sel)) {
+                sel.w = Math.round(clamp(resizeStart.w + dx, 60, 4000));
+                sel.h = Math.round(clamp(resizeStart.h + dy, 30, 2000));
+                sel.size = sel.h;
+                document.getElementById('barcodeWidth').value = sel.w;
+                document.getElementById('barcodeHeight').value = sel.h;
+            } else {
+                sel.w = Math.round(clamp(resizeStart.w + dx, 10, 8000));
+                sel.h = Math.round(clamp(resizeStart.h + dy, 8, 4000));
+                document.getElementById('textWidth').value = sel.w;
+                document.getElementById('textHeight').value = sel.h;
+            }
+            renderLayersList();
+            syncPrecisionPanel();
+            renderCanvas(false, false);
+        } else if (interactionMode === 'drag-text' && selectedIdx > -1) {
+            layers[selectedIdx].x = Math.round(cp.x - dragOffset.x);
+            layers[selectedIdx].y = Math.round(cp.y - dragOffset.y);
+            renderLayersList();
+            renderCanvas(false, false);
+        } else if (interactionMode === 'pan-stage') {
+            panX = panStart.panX + (e.clientX - panStart.clientX);
+            panY = panStart.panY + (e.clientY - panStart.clientY);
+            applyCanvasTransform();
+        }
+    });
+
+    function onPointerEnd(e) {
+        if (interactionMode === 'crop-select') cropDrag = null;
+        activePointers.delete(e.pointerId);
+        try { canvasStage.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (activePointers.size === 1) {
+            const rem = Array.from(activePointers.values())[0];
+            interactionMode = 'pan-stage';
+            panStart = { clientX: rem.x, clientY: rem.y, panX, panY };
+        } else if (activePointers.size === 0) {
+            interactionMode = null;
+        }
+        syncCropOverlay();
+    }
+    canvasStage.addEventListener('pointerup', onPointerEnd);
+    canvasStage.addEventListener('pointercancel', onPointerEnd);
+
+    // Python PIL Code Generator (reproduces visual crop history)
+    function generatePythonCode() {
+        const bright = document.getElementById('brightness').value;
+        const contrast = document.getElementById('contrast').value;
+        const sat = document.getElementById('saturation').value;
+        const blur = document.getElementById('blur').value;
+        const gray = document.getElementById('grayscale').checked;
+        const needsAlpha = layers.some(l => isBarcodeLayer(l) || layerRotation(l) || (l.w && l.h) || (l.color && l.color.a < 255) || (l.strokeWidth > 0 && l.strokeColor && l.strokeColor.a < 255));
+        let code = `from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter\nfrom pathlib import Path\n\n`;
+        const safeFileName = pythonSourceFileName.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        // Resolve the photo next to this .py file first (VS Code often runs
+        // with a different working folder, which broke relative paths),
+        // then the current folder; also try .jpg/.jpeg/.png/.webp variants.
+        code += `# Photo ကို ဒီ .py file ရှိတဲ့ folder ထဲက အရင်ရှာတယ် (VS Code cwd မတူလည်း ရအောင်)\n`;
+        code += `BASE_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()\n`;
+        code += `_photo_name = "${safeFileName}"\n`;
+        code += `_candidates = [BASE_DIR / _photo_name, Path.cwd() / _photo_name]\n`;
+        code += `_stem = Path(_photo_name).stem\n`;
+        code += `_candidates += [d / f"{_stem}{ext}" for d in (BASE_DIR, Path.cwd()) for ext in (".jpg", ".jpeg", ".png", ".webp")]\n`;
+        code += `PHOTO_PATH = next((c for c in _candidates if c.is_file()), None)\n`;
+        code += `if PHOTO_PATH is None:\n`;
+        code += `    _found = sorted(f.name for f in BASE_DIR.iterdir() if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")) if BASE_DIR.is_dir() else []\n`;
+        code += `    raise FileNotFoundError(f"Photo မတွေ့ဘူး: {_photo_name} — .py file နဲ့ folder တစ်ခုတည်းမှာ ထားပေးပါ။ အဲဒီ folder ထဲမှာ ရှိတဲ့ ပုံတွေ: {_found}")\n`;
+        code += `img = Image.open(PHOTO_PATH).convert("RGB")\n`;
+        const emitPhotoOps = (op, includeCrop) => {
+            if (op.rotation) code += `img = img.rotate(${-op.rotation}, expand=True)\n`;
+            if (op.grayscale) code += `img = img.convert("L").convert("RGB")\n`;
+            if (String(op.brightness) !== '1.0' && String(op.brightness) !== '1') code += `img = ImageEnhance.Brightness(img).enhance(${op.brightness})\n`;
+            if (String(op.contrast) !== '1.0' && String(op.contrast) !== '1') code += `img = ImageEnhance.Contrast(img).enhance(${op.contrast})\n`;
+            if (String(op.saturation) !== '1.0' && String(op.saturation) !== '1') code += `img = ImageEnhance.Color(img).enhance(${op.saturation})\n`;
+            if (parseInt(op.blur) > 0) code += `img = img.filter(ImageFilter.GaussianBlur(radius=${op.blur}))\n`;
+            if (includeCrop) code += `img = img.crop((${op.x}, ${op.y}, ${op.x + op.w}, ${op.y + op.h}))  # Crop ${op.w}x${op.h} at (${op.x}, ${op.y})\n`;
+        };
+        cropHistory.forEach(step => emitPhotoOps(step, true));
+        emitPhotoOps({rotation, brightness:bright, contrast, saturation:sat, blur, grayscale:gray}, false);
+
+        if (layers.some(isBarcodeLayer)) code += "\n" + barcodePythonHelper();
+        if (layers.length > 0) {
+            if (needsAlpha) {
+                code += `\nimg = img.convert("RGBA")\noverlay = Image.new("RGBA", img.size, (0, 0, 0, 0))\ndraw = ImageDraw.Draw(overlay)\n\n`;
+            } else code += `\ndraw = ImageDraw.Draw(img)\n\n`;
+            layers.forEach((l, i) => {
+                if (isBarcodeLayer(l)) {
+                    const bSafe = String(l.barcodeValue ?? l.text ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+                    const barTuple = needsAlpha ? `(${l.color.r}, ${l.color.g}, ${l.color.b}, ${l.color.a})` : `(${l.color.r}, ${l.color.g}, ${l.color.b})`;
+                    const bgTuple = l.showBg === true ? `(255, 255, 255, 255)` : `(255, 255, 255, 0)`;  // transparent background
+                    const bw = Math.round(l.w || 320), bh = Math.round(l.h || 110);
+                    if (layerRotation(l)) {
+                        const bcx = Math.round(l.x + bw / 2), bcy = Math.round(l.y + bh / 2);
+                        code += `# Barcode layer ${i + 1}: ${l.barcodeType || 'code128'}, rotate ${layerRotation(l)} degrees\n`;
+                        code += `tmp_${i + 1} = Image.new("RGBA", (${bw}, ${bh}), (0, 0, 0, 0))\n`;
+                        code += `draw_barcode(ImageDraw.Draw(tmp_${i + 1}), "${bSafe}", "${l.barcodeType || 'code128'}", 0, 0, ${bw}, ${bh}, show_text=${l.showText === false ? 'False' : 'True'}, bar_color=${barTuple}, bg_color=${bgTuple})\n`;
+                        code += `rotated_${i + 1} = tmp_${i + 1}.rotate(${-layerRotation(l)}, expand=True, resample=Image.BICUBIC)\n`;
+                        code += `overlay.paste(rotated_${i + 1}, (${bcx} - rotated_${i + 1}.width // 2, ${bcy} - rotated_${i + 1}.height // 2), rotated_${i + 1})\n\n`;
+                    } else {
+                        code += `# Barcode layer ${i + 1}: ${l.barcodeType || 'code128'}\n`;
+                        code += `draw_barcode(draw, "${bSafe}", "${l.barcodeType || 'code128'}", ${Math.round(l.x)}, ${Math.round(l.y)}, ${bw}, ${bh}, show_text=${l.showText === false ? 'False' : 'True'}, bar_color=${barTuple}, bg_color=${bgTuple})\n\n`;
+                    }
+                    return;
+                }
+                const safe = l.text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+                const fillTuple = needsAlpha ? `(${l.color.r}, ${l.color.g}, ${l.color.b}, ${l.color.a})` : `(${l.color.r}, ${l.color.g}, ${l.color.b})`;
+                const sTuple = needsAlpha ? `(${l.strokeColor.r}, ${l.strokeColor.g}, ${l.strokeColor.b}, ${l.strokeColor.a})` : `(${l.strokeColor.r}, ${l.strokeColor.g}, ${l.strokeColor.b})`;
+                code += `font_${i + 1} = ImageFont.truetype("${l.font}", ${l.size})\n`;
+                if (layerRotation(l)) {
+                    const tbox = getLayerBox(l);
+                    const tcx = Math.round(l.x + tbox.w / 2), tcy = Math.round(l.y + tbox.h / 2);
+                    code += `# Text layer ${i + 1}: rotate ${layerRotation(l)} degrees${l.w && l.h ? `, scaled to ${Math.round(l.w)}x${Math.round(l.h)}` : ''}\n`;
+                    code += `text_${i + 1} = "${safe}"\n`;
+                    code += `bbox_${i + 1} = draw.textbbox((0, 0), text_${i + 1}, font=font_${i + 1}${l.strokeWidth > 0 ? `, stroke_width=${l.strokeWidth}` : ''})\n`;
+                    code += `tmp_${i + 1} = Image.new("RGBA", (max(1, bbox_${i + 1}[2] - bbox_${i + 1}[0]), max(1, bbox_${i + 1}[3] - bbox_${i + 1}[1])), (0, 0, 0, 0))\n`;
+                    code += `ImageDraw.Draw(tmp_${i + 1}).text((-bbox_${i + 1}[0], -bbox_${i + 1}[1]), text_${i + 1}, fill=${fillTuple}, font=font_${i + 1}${l.strokeWidth > 0 ? `, stroke_width=${l.strokeWidth}, stroke_fill=${sTuple}` : ''})\n`;
+                    let srcVar = `tmp_${i + 1}`;
+                    if (l.w && l.h) {
+                        code += `resized_${i + 1} = tmp_${i + 1}.resize((${Math.round(l.w)}, ${Math.round(l.h)}))\n`;
+                        srcVar = `resized_${i + 1}`;
+                    }
+                    code += `rotated_${i + 1} = ${srcVar}.rotate(${-layerRotation(l)}, expand=True, resample=Image.BICUBIC)\n`;
+                    code += `overlay.paste(rotated_${i + 1}, (${tcx} - rotated_${i + 1}.width // 2, ${tcy} - rotated_${i + 1}.height // 2), rotated_${i + 1})\n\n`;
+                } else if (l.w && l.h) {
+                    const tw = Math.round(l.w), th = Math.round(l.h);
+                    code += `# Text layer ${i + 1}: scaled to ${tw}x${th}\n`;
+                    code += `text_${i + 1} = "${safe}"\n`;
+                    code += `bbox_${i + 1} = draw.textbbox((0, 0), text_${i + 1}, font=font_${i + 1}${l.strokeWidth > 0 ? `, stroke_width=${l.strokeWidth}` : ''})\n`;
+                    code += `tmp_${i + 1} = Image.new("RGBA", (max(1, bbox_${i + 1}[2] - bbox_${i + 1}[0]), max(1, bbox_${i + 1}[3] - bbox_${i + 1}[1])), (0, 0, 0, 0))\n`;
+                    code += `ImageDraw.Draw(tmp_${i + 1}).text((-bbox_${i + 1}[0], -bbox_${i + 1}[1]), text_${i + 1}, fill=${fillTuple}, font=font_${i + 1}${l.strokeWidth > 0 ? `, stroke_width=${l.strokeWidth}, stroke_fill=${sTuple}` : ''})\n`;
+                    code += `resized_${i + 1} = tmp_${i + 1}.resize((${tw}, ${th}))\n`;
+                    code += `overlay.paste(resized_${i + 1}, (${Math.round(l.x)}, ${Math.round(l.y)}), resized_${i + 1})\n\n`;
+                } else if (l.strokeWidth > 0) {
+                    code += `draw.text((${l.x}, ${l.y}), "${safe}", fill=${fillTuple}, font=font_${i + 1}, stroke_width=${l.strokeWidth}, stroke_fill=${sTuple})\n\n`;
+                } else code += `draw.text((${l.x}, ${l.y}), "${safe}", fill=${fillTuple}, font=font_${i + 1})\n\n`;
+            });
+            if (needsAlpha) code += `img = Image.alpha_composite(img, overlay).convert("RGB")\n`;
+        }
+        const outputName = `edited_${fileName}`.replace(/\\/g, '/');
+        code += `OUTPUT_PATH = BASE_DIR / "${outputName.replace(/"/g, '\\"')}"\nimg.save(OUTPUT_PATH)\nprint(f"Saved successfully! -> {OUTPUT_PATH}")`;
+        const codeBox = document.getElementById('pythonCode');
+        if (!codeBox.dataset.manualEdit) codeBox.value = code;
+        if (typeof updateIdeChrome === 'function') updateIdeChrome();
+    }
+
+    // ==================== PROJECT JSON / PORTABLE MEDIA ====================
+    function getProjectData() {
+        return {
+            format: 'PIL-STUDIO-PROJECT', version: 1,
+            savedAt: new Date().toISOString(),
+            image: { fileName, dataUrl: projectImageData || (baseImg.src.startsWith('data:') ? baseImg.src : '') },
+            editor: {
+                pythonSourceFileName, cropHistory: JSON.parse(JSON.stringify(cropHistory)), rotation, layers: JSON.parse(JSON.stringify(layers)), selectedIdx, layerCounter,
+                currentTextColor: { ...currentTextColor }, currentStrokeColor: { ...currentStrokeColor },
+                adjustments: {
+                    brightness: document.getElementById('brightness').value,
+                    contrast: document.getElementById('contrast').value,
+                    saturation: document.getElementById('saturation').value,
+                    blur: document.getElementById('blur').value,
+                    grayscale: document.getElementById('grayscale').checked
+                }, paletteSwatches: JSON.parse(JSON.stringify(paletteSwatches)), fonts: customFontData
+            }
+        };
+    }
+
+    function downloadBlob(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function exportProject() {
+        const data = getProjectData();
+        if (!data.image.dataUrl) return alert('Please load a photo before exporting the project.');
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        downloadBlob(blob, `${fileName.replace(/\.[^.]+$/, '') || 'pil-studio'}-project.json`);
+    }
+
+    function importProjectFile(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+            try { await restoreProject(JSON.parse(reader.result)); }
+            catch (err) { alert('Could not import project: ' + err.message); }
+            event.target.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    async function restoreProject(data) {
+        if (!data || data.format !== 'PIL-STUDIO-PROJECT' || !data.editor || !data.image || !data.image.dataUrl)
+            throw new Error('Invalid or incomplete PIL Studio project JSON.');
+        const ed = data.editor;
+        fileName = data.image.fileName || 'imported-image.png';
+        pythonSourceFileName = ed.pythonSourceFileName || fileName;
+        cropHistory = Array.isArray(ed.cropHistory) ? ed.cropHistory : [];
+        layers = Array.isArray(ed.layers) ? ed.layers : [];
+        layers.forEach(l => {
+            l.locked = !!l.locked;
+            l.rotation = Number(l.rotation) || 0;
+            if (l.type === 'barcode') {
+                l.barcodeValue = l.barcodeValue ?? l.text ?? '';
+                l.barcodeType = l.barcodeType || 'code128';
+                l.w = Number(l.w) || 320; l.h = Number(l.h) || 110; l.size = l.h;
+                l.showText = l.showText !== false;
+                l.showBg = l.showBg === true;  // transparent background by default
+                l.color = l.color || { r: 0, g: 0, b: 0, a: 255 };
+                l.strokeColor = { r: 255, g: 255, b: 255, a: l.showBg ? 255 : 0 };
+                l.strokeWidth = l.strokeWidth || 0; l.font = l.font || 'arial.ttf';
+            } else {
+                l.type = 'text';
+                if (Number(l.w) > 0 && Number(l.h) > 0) { l.w = Number(l.w); l.h = Number(l.h); }
+                else { delete l.w; delete l.h; }
+            }
+        });
+        rotation = Number(ed.rotation) || 0;
+        selectedIdx = Number.isInteger(ed.selectedIdx) ? ed.selectedIdx : -1;
+        selectedIdx = layers.length ? Math.max(-1, Math.min(selectedIdx, layers.length - 1)) : -1;
+        layerCounter = Number(ed.layerCounter) || layers.reduce((m,l)=>Math.max(m,Number(l.id)||0),0);
+        currentTextColor = ed.currentTextColor || {r:255,g:255,b:255,a:255};
+        currentStrokeColor = ed.currentStrokeColor || {r:0,g:0,b:0,a:255};
+        paletteSwatches = Array.isArray(ed.paletteSwatches) ? ed.paletteSwatches : paletteSwatches;
+        customFontData = ed.fonts || {};
+        for (const [fontName, dataUrl] of Object.entries(customFontData)) {
+            try {
+                const response = await fetch(dataUrl); const buf = await response.arrayBuffer();
+                const family = `Imported_${fontName.replace(/[^a-z0-9]/gi,'_')}_${Date.now()}`;
+                const face = new FontFace(family, buf); await face.load(); document.fonts.add(face); customFonts[fontName] = family;
+            } catch (e) { console.warn('Font could not be restored:', fontName, e); }
+        }
+        const adj = ed.adjustments || {};
+        for (const key of ['brightness','contrast','saturation','blur']) if (adj[key] !== undefined) document.getElementById(key).value = adj[key];
+        document.getElementById('grayscale').checked = !!adj.grayscale;
+        projectImageData = data.image.dataUrl;
+        await new Promise((resolve, reject) => {
+            baseImg = new Image();
+            baseImg.onload = resolve; baseImg.onerror = () => reject(new Error('Embedded photo could not be loaded.'));
+            baseImg.src = projectImageData;
+        });
+        dropZone.style.display = 'none'; canvas.style.display = 'block'; canvasHud.style.display = 'flex';
+        delete document.getElementById('pythonCode').dataset.manualEdit;
+        syncColorTriggersUI(); renderLayersList(); selectLayer(selectedIdx); renderPaletteSwatches(); renderCanvas(true, false);
+        document.getElementById('photoFileName').textContent = `${fileName} · ${baseImg.width}×${baseImg.height}`;
+        resetCropFields();
+        document.getElementById('codeStatus').textContent = 'Project imported · photo and editable layers restored';
+    }
+
+    // The browser cannot execute arbitrary Python. This applies the common PIL
+    // statements emitted by this editor (enhancements, rotation and draw.text).
+    function applyCodePreview() {
+        const code = document.getElementById('pythonCode').value;
+        if (!baseImg.src) return alert('Import a photo/project first.');
+        try {
+            const pick = (re, fallback) => { const m = code.match(re); return m ? m[1] : fallback; };
+            const rotationMatch = code.match(/img\.rotate\((-?\d+(?:\.\d+)?),\s*expand=True\)/);
+            rotation = rotationMatch ? ((-Number(rotationMatch[1]) % 360) + 360) % 360 : 0;
+            const bright = pick(/ImageEnhance\.Brightness\(img\)\.enhance\(([-\d.]+)\)/, '1');
+            const contrast = pick(/ImageEnhance\.Contrast\(img\)\.enhance\(([-\d.]+)\)/, '1');
+            const sat = pick(/ImageEnhance\.Color\(img\)\.enhance\(([-\d.]+)\)/, '1');
+            const blur = pick(/GaussianBlur\(radius=([-\d.]+)\)/, '0');
+            document.getElementById('brightness').value = Math.max(.2,Math.min(2,Number(bright)));
+            document.getElementById('contrast').value = Math.max(.2,Math.min(2,Number(contrast)));
+            document.getElementById('saturation').value = Math.max(0,Math.min(2.5,Number(sat)));
+            document.getElementById('blur').value = Math.max(0,Math.min(15,Number(blur)));
+            document.getElementById('grayscale').checked = /img\.convert\(["']L["']\)/.test(code);
+            const found = [];
+            const tuple = v => v.split(',').map(n=>Number(n.trim()));
+            const rgba = a => ({r:a[0]||0,g:a[1]||0,b:a[2]||0,a:a.length>3?a[3]:255});
+            const drawRe = /draw\.text\(\(([-\d.]+),\s*([-\d.]+)\),\s*(["'])(.*?)\3,\s*fill=\(([^)]+)\),\s*font=font_(\d+)(?:,\s*stroke_width=(\d+),\s*stroke_fill=\(([^)]+)\))?\)/g;
+            let match;
+            while ((match = drawRe.exec(code)) !== null) {
+                const f=tuple(match[5]), st=match[8]?tuple(match[8]):[0,0,0,255];
+                const fontLine = code.match(new RegExp(`font_${match[6]}\\s*=\\s*ImageFont\\.truetype\\(["'](.*?)["'],\\s*(\\d+)\\)`));
+                found.push({ at: match.index, layer: { type:'text', x:Number(match[1]), y:Number(match[2]), text:match[4].replace(/\\(["'\\])/g,'$1'),
+                    size:fontLine?Number(fontLine[2]):56, font:fontLine?fontLine[1]:'arial.ttf',
+                    color:rgba(f), strokeWidth:Number(match[7])||0, strokeColor:rgba(st), locked:false } });
+            }
+            const bcRe = /draw_barcode\(draw,\s*(["'])(.*?)\1,\s*(["'])(code128|ean13|upca|ean8)\3,\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)(?:,\s*show_text=(True|False))?(?:,\s*bar_color=\(([^)]+)\))?(?:,\s*bg_color=\(([^)]+)\))?\)/g;
+            while ((match = bcRe.exec(code)) !== null) {
+                const value = match[2].replace(/\\(["'\\])/g,'$1');
+                let label = value;
+                try { label = encodeBarcode(value, match[4]).value; } catch (_) {}
+                found.push({ at: match.index, layer: { type:'barcode', text:label, barcodeValue:value, barcodeType:match[4],
+                    x:Number(match[5]), y:Number(match[6]), w:Number(match[7]), h:Number(match[8]), size:Number(match[8]),
+                    showText: match[9] !== 'False',
+                    color: match[10] ? rgba(tuple(match[10])) : {r:0,g:0,b:0,a:255},
+                    showBg: match[11] ? (tuple(match[11]).length < 4 || tuple(match[11])[3] > 0) : false,
+                    strokeWidth:0, strokeColor: match[11] ? rgba(tuple(match[11])) : {r:255,g:255,b:255,a:0},
+                    font:'arial.ttf', locked:false } });
+            }
+            const scaledRe = /text_(\d+) = (["'])(.*?)\2[\s\S]*?ImageDraw\.Draw\(tmp_\1\)\.text\(\(-bbox_\1\[0\], -bbox_\1\[1\]\), text_\1, fill=\(([^)]+)\), font=font_\1(?:, stroke_width=(\d+), stroke_fill=\(([^)]+)\))?\)[\s\S]*?overlay\.paste\(resized_\1, \(([-\d.]+), ([-\d.]+)\), resized_\1\)/g;
+            const sizeByTmp = {};
+            const resizeRe = /resized_(\d+) = tmp_\1\.resize\(\((\d+),\s*(\d+)\)\)/g;
+            while ((match = resizeRe.exec(code)) !== null) sizeByTmp[match[1]] = { w: Number(match[2]), h: Number(match[3]) };
+            while ((match = scaledRe.exec(code)) !== null) {
+                const f = tuple(match[4]), st = match[6] ? tuple(match[6]) : [0,0,0,255];
+                const fontLine = code.match(new RegExp(`font_${match[1]}\\s*=\\s*ImageFont\\.truetype\\(["'](.*?)["'],\\s*(\\d+)\\)`));
+                const sz = sizeByTmp[match[1]] || {};
+                found.push({ at: match.index, layer: { type:'text', x:Number(match[7]), y:Number(match[8]),
+                    text:match[3].replace(/\\(["'\\])/g,'$1'), w:sz.w, h:sz.h,
+                    size:fontLine?Number(fontLine[2]):56, font:fontLine?fontLine[1]:'arial.ttf',
+                    color:rgba(f), strokeWidth:Number(match[5])||0, strokeColor:rgba(st), locked:false } });
+            }
+            const rotBcRe = /tmp_(\d+) = Image\.new\("RGBA", \((\d+), (\d+)\), \(0, 0, 0, 0\)\)\s*draw_barcode\(ImageDraw\.Draw\(tmp_\1\), (["'])(.*?)\4, (["'])(code128|ean13|upca|ean8)\6, 0, 0, \2, \3(?:, show_text=(True|False))?(?:, bar_color=\(([^)]+)\))?(?:, bg_color=\(([^)]+)\))?\)\s*rotated_\1 = tmp_\1\.rotate\(([-\d.]+), expand=True[^)]*\)\s*overlay\.paste\(rotated_\1, \(([-\d.]+) - rotated_\1\.width \/\/ 2, ([-\d.]+) - rotated_\1\.height \/\/ 2\), rotated_\1\)/g;
+            while ((match = rotBcRe.exec(code)) !== null) {
+                const value = match[5].replace(/\\(["'\\])/g,'$1');
+                let label = value;
+                try { label = encodeBarcode(value, match[7]).value; } catch (_) {}
+                found.push({ at: match.index, layer: { type:'barcode', text:label, barcodeValue:value, barcodeType:match[7],
+                    x:0, y:0, _cx:Number(match[12]), _cy:Number(match[13]), w:Number(match[2]), h:Number(match[3]), size:Number(match[3]),
+                    rotation: -Number(match[11]), showText: match[8] !== 'False',
+                    color: match[9] ? rgba(tuple(match[9])) : {r:0,g:0,b:0,a:255},
+                    showBg: match[10] ? (tuple(match[10]).length < 4 || tuple(match[10])[3] > 0) : false,
+                    strokeWidth:0, strokeColor: match[10] ? rgba(tuple(match[10])) : {r:255,g:255,b:255,a:0},
+                    font:'arial.ttf', locked:false } });
+            }
+            const rotTextRe = /text_(\d+) = (["'])(.*?)\2[\s\S]*?ImageDraw\.Draw\(tmp_\1\)\.text\(\(-bbox_\1\[0\], -bbox_\1\[1\]\), text_\1, fill=\(([^)]+)\), font=font_\1(?:, stroke_width=(\d+), stroke_fill=\(([^)]+)\))?\)(?:\s*resized_\1 = tmp_\1\.resize\(\((\d+),\s*(\d+)\)\))?\s*rotated_\1 = (?:tmp|resized)_\1\.rotate\(([-\d.]+), expand=True[^)]*\)\s*overlay\.paste\(rotated_\1, \(([-\d.]+) - rotated_\1\.width \/\/ 2, ([-\d.]+) - rotated_\1\.height \/\/ 2\), rotated_\1\)/g;
+            while ((match = rotTextRe.exec(code)) !== null) {
+                const f = tuple(match[4]), st = match[6] ? tuple(match[6]) : [0,0,0,255];
+                const fontLine = code.match(new RegExp(`font_${match[1]}\\s*=\\s*ImageFont\\.truetype\\(["'](.*?)["'],\\s*(\\d+)\\)`));
+                found.push({ at: match.index, layer: { type:'text', x:0, y:0, _cx:Number(match[10]), _cy:Number(match[11]),
+                    text:match[3].replace(/\\(["'\\])/g,'$1'),
+                    w: match[7] ? Number(match[7]) : undefined, h: match[8] ? Number(match[8]) : undefined,
+                    rotation: -Number(match[9]),
+                    size:fontLine?Number(fontLine[2]):56, font:fontLine?fontLine[1]:'arial.ttf',
+                    color:rgba(f), strokeWidth:Number(match[5])||0, strokeColor:rgba(st), locked:false } });
+            }
+            found.sort((a, b) => a.at - b.at);
+            const parsed = found.map((f, i) => ({ id: i + 1, ...f.layer }));
+            parsed.forEach(l => {
+                if (l._cx !== undefined) {
+                    const b = getLayerBox(l);
+                    l.x = Math.round(l._cx - b.w / 2); l.y = Math.round(l._cy - b.h / 2);
+                    delete l._cx; delete l._cy;
+                }
+                if (l.rotation === undefined) l.rotation = 0;
+            });
+            if (parsed.length || !/(draw\.(text|barcode)|overlay\.paste)\(/.test(code)) { layers=parsed; layerCounter=parsed.length; selectedIdx=parsed.length?0:-1; }
+            renderLayersList(); if(selectedIdx>=0) selectLayer(selectedIdx); else renderCanvas(true,false);
+            delete document.getElementById('pythonCode').dataset.manualEdit;
+            generatePythonCode();
+            document.getElementById('codeStatus').textContent = 'Preview updated from supported PIL commands';
+        } catch (err) { alert('Could not apply these code edits: ' + err.message); }
+    }
+
+    function resetCodeFromState() { const b=document.getElementById('pythonCode'); delete b.dataset.manualEdit; generatePythonCode(); document.getElementById('codeStatus').textContent = 'Code reset from current visual project'; }
+
+    document.getElementById('pythonCode').addEventListener('input', () => {
+        document.getElementById('pythonCode').dataset.manualEdit = '1';
+        document.getElementById('codeStatus').textContent = 'Manual code edits · tap Apply to Preview';
+        updateIdeChrome();
+    });
+
+    function copyCode() {
+        const box = document.getElementById('pythonCode');
+        box.select();
+        navigator.clipboard.writeText(box.value);
+        const btn = document.getElementById('copyBtn');
+        btn.innerText = "✅ Copied!";
+        setTimeout(() => btn.innerText = "📋 Copy Python Code", 1800);
+    }
+
+    function updateIdeChrome() {
+        const box = document.getElementById('pythonCode');
+        const lines = box.value.split('\n').length;
+        document.getElementById('ideGutter').textContent = Array.from({length: lines}, (_, i) => i + 1).join('\n');
+        const before = box.value.slice(0, box.selectionStart);
+        const line = before.split('\n').length;
+        const col = before.length - before.lastIndexOf('\n');
+        document.getElementById('ideCursor').textContent = `Ln ${line}, Col ${col}`;
+    }
+    function downloadPythonCode() {
+        const code = document.getElementById('pythonCode').value;
+        downloadBlob(new Blob([code], {type:'text/x-python'}), `pil-studio-${Date.now()}.py`);
+    }
+    const ideBox = document.getElementById('pythonCode');
+    ['input','click','keyup','select'].forEach(evt => ideBox.addEventListener(evt, updateIdeChrome));
+    ideBox.addEventListener('scroll', () => { document.getElementById('ideGutter').scrollTop = ideBox.scrollTop; });
+    ideBox.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); applyCodePreview(); return; }
+        if (e.key === 'Tab') {
+            e.preventDefault(); const a=ideBox.selectionStart, b=ideBox.selectionEnd;
+            ideBox.setRangeText('    ', a, b, 'end'); ideBox.dispatchEvent(new Event('input'));
+        } else if (e.key === 'Enter') {
+            const a=ideBox.selectionStart, line=ideBox.value.slice(0,a).split('\n').pop();
+            const indent=(line.match(/^\s*/)||[''])[0] + (/[:{]\s*$/.test(line) ? '    ' : '');
+            e.preventDefault(); ideBox.setRangeText('\n'+indent, a, ideBox.selectionEnd, 'end'); ideBox.dispatchEvent(new Event('input'));
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); downloadPythonCode(); }
+    });
+
+    function downloadImage() {
+        if (!baseImg.src) return;
+        renderCanvas(false, true);
+        const a = document.createElement('a');
+        a.download = `edited_${fileName.replace(/\.[^/.]+$/, "")}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+        renderCanvas(false, false);
+    }
+
+    syncColorTriggersUI();
+    renderLayersList();
+    updateBarcodePreview();
+    generatePythonCode();
+</script>
+</body>
+</html>
